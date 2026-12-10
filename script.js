@@ -42,6 +42,20 @@ let delayedExecBfs = makeDelayedExec(speed);
 let delayedExecBds = makeDelayedExec(speed);
 
 const POSITION_SIZE = 7;
+
+// The mazes use the palette in style.css (the --maze-* custom properties), so the
+// page and the canvases share one set of colours. The fallbacks match style.css
+// and are used where there is no stylesheet to read, as in the tests.
+const cssColor = (name, fallback) => {
+    if (typeof getComputedStyle !== 'function') return fallback;
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+};
+const COLORS = {
+    corridor: cssColor('--maze-corridor', '#ffffff'),
+    explored: cssColor('--maze-explored', '#a8c0ea'),
+    route: cssColor('--maze-route', '#ef5b2a'),
+    marker: cssColor('--maze-marker', '#1c1c1a'),
+};
 const OPPOSITE_DIRECTION = {
     left: 'right',
     right: 'left',
@@ -96,7 +110,7 @@ class Maze {
                 let x = POSITION_SIZE * j * 2;
                 let y = POSITION_SIZE * i * 2;
 
-                this.ctx.fillStyle = '#44475a';
+                this.ctx.fillStyle = COLORS.corridor;
                 this.ctx.fillRect(x, y, POSITION_SIZE, POSITION_SIZE);
 
                 if (currNode.up === true) {
@@ -117,65 +131,39 @@ class Maze {
         this.drawMarkers();
     }
 
+    // Start is a circle and end is a diamond, both in the marker colour: the shape
+    // tells them apart, not the colour. Each sits on a halo in the corridor colour
+    // so it stays readable over the explored cells and the route. Markers are
+    // larger than a cell, so they are drawn again after every step that could
+    // paint over them.
     drawMarkers() {
-        const r = POSITION_SIZE * 0.6;
-        const pad = POSITION_SIZE + 4;
-
-        // Start marker — pink glowing circle
         const [sr, sc] = this.start;
         const sx = POSITION_SIZE * sc * 2 + POSITION_SIZE / 2;
         const sy = POSITION_SIZE * sr * 2 + POSITION_SIZE / 2;
+        this.fillCircle(sx, sy, POSITION_SIZE * 1.15, COLORS.corridor);
+        this.fillCircle(sx, sy, POSITION_SIZE * 0.85, COLORS.marker);
 
-        // Clear area around start
-        this.ctx.fillStyle = '#282a36';
-        this.ctx.fillRect(sx - pad, sy - pad, pad * 2, pad * 2);
-
-        this.ctx.save();
-        this.ctx.shadowColor = '#ff79c6';
-        this.ctx.shadowBlur = 6;
-        this.ctx.fillStyle = '#ff79c6';
-        this.ctx.beginPath();
-        this.ctx.arc(sx, sy, r, 0, Math.PI * 2);
-        this.ctx.fill();
-        this.ctx.restore();
-
-        // Inner dot
-        this.ctx.fillStyle = '#282a36';
-        this.ctx.beginPath();
-        this.ctx.arc(sx, sy, r * 0.35, 0, Math.PI * 2);
-        this.ctx.fill();
-
-        // End marker — green glowing diamond
         const [er, ec] = this.end;
         const ex = POSITION_SIZE * ec * 2 + POSITION_SIZE / 2;
         const ey = POSITION_SIZE * er * 2 + POSITION_SIZE / 2;
-        const d = POSITION_SIZE * 0.65;
+        this.fillDiamond(ex, ey, POSITION_SIZE * 1.45, COLORS.corridor);
+        this.fillDiamond(ex, ey, POSITION_SIZE * 1.05, COLORS.marker);
+    }
 
-        // Clear area around end
-        this.ctx.fillStyle = '#282a36';
-        this.ctx.fillRect(ex - pad, ey - pad, pad * 2, pad * 2);
-
-        this.ctx.save();
-        this.ctx.shadowColor = '#50fa7b';
-        this.ctx.shadowBlur = 6;
-        this.ctx.fillStyle = '#50fa7b';
+    fillCircle(x, y, r, color) {
+        this.ctx.fillStyle = color;
         this.ctx.beginPath();
-        this.ctx.moveTo(ex, ey - d);
-        this.ctx.lineTo(ex + d, ey);
-        this.ctx.lineTo(ex, ey + d);
-        this.ctx.lineTo(ex - d, ey);
-        this.ctx.closePath();
+        this.ctx.arc(x, y, r, 0, Math.PI * 2);
         this.ctx.fill();
-        this.ctx.restore();
+    }
 
-        // Inner diamond
-        this.ctx.fillStyle = '#282a36';
+    fillDiamond(x, y, d, color) {
+        this.ctx.fillStyle = color;
         this.ctx.beginPath();
-        const di = d * 0.35;
-        this.ctx.moveTo(ex, ey - di);
-        this.ctx.lineTo(ex + di, ey);
-        this.ctx.lineTo(ex, ey + di);
-        this.ctx.lineTo(ex - di, ey);
+        this.ctx.moveTo(x, y - d);
+        this.ctx.lineTo(x + d, y);
+        this.ctx.lineTo(x, y + d);
+        this.ctx.lineTo(x - d, y);
         this.ctx.closePath();
         this.ctx.fill();
     }
@@ -297,7 +285,7 @@ class Maze {
             const x = POSITION_SIZE * col * 2;
             const y = POSITION_SIZE * row * 2;
             if (this.grid[row][col].start === false && this.grid[row][col].end === false) {
-                this.ctx.fillStyle = "#6272a4";
+                this.ctx.fillStyle = COLORS.explored;
                 this.ctx.fillRect(x, y, POSITION_SIZE, POSITION_SIZE);
             }
             if (dir === 'up') {
@@ -346,7 +334,7 @@ class Maze {
                 const x = POSITION_SIZE * col * 2;
                 const y = POSITION_SIZE * row * 2;
                 if (this.grid[row][col].start === false && this.grid[row][col].end === false) {
-                    this.ctx.fillStyle = "#6272a4";
+                    this.ctx.fillStyle = COLORS.explored;
                     this.ctx.fillRect(x, y, POSITION_SIZE, POSITION_SIZE);
                 }
                 if (dir === 'up') {
@@ -361,6 +349,7 @@ class Maze {
                 if (dir === 'right') {
                     this.ctx.fillRect(x + POSITION_SIZE, y, POSITION_SIZE, POSITION_SIZE);
                 }
+                this.drawMarkers();
             });
 
             if (currKey === targetKey) {
@@ -416,7 +405,7 @@ class Maze {
                 const x = POSITION_SIZE * col * 2;
                 const y = POSITION_SIZE * row * 2;
                 if (this.grid[row][col].start === false && this.grid[row][col].end === false) {
-                    this.ctx.fillStyle = "#6272a4";
+                    this.ctx.fillStyle = COLORS.explored;
                     this.ctx.fillRect(x, y, POSITION_SIZE, POSITION_SIZE);
                 }
                 if (dir === 'up') {
@@ -431,6 +420,7 @@ class Maze {
                 if (dir === 'right') {
                     this.ctx.fillRect(x + POSITION_SIZE, y, POSITION_SIZE, POSITION_SIZE);
                 }
+                this.drawMarkers();
             });
 
             const neighbors = this.getNeighbors(currKey);
@@ -563,9 +553,9 @@ function runMaze() {
     updateStats(mazeBFS, bfsPath, bfsTime, 'bfs');
     updateStats(mazeBDS, bdsPath, bdsTime, 'bds');
 
-    mazeDFS.paintCorrectPath(dfsPath, '#bd93f9');
-    mazeBFS.paintCorrectPath(bfsPath, '#bd93f9');
-    mazeBDS.paintCorrectPath(bdsPath, '#bd93f9');
+    mazeDFS.paintCorrectPath(dfsPath, COLORS.route);
+    mazeBFS.paintCorrectPath(bfsPath, COLORS.route);
+    mazeBDS.paintCorrectPath(bdsPath, COLORS.route);
 
     // Highlight winner after all animation queues drain
     let drained = 0;

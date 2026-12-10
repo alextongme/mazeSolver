@@ -18,6 +18,5 @@ jobs:
       - name: Syntax check
         run: |
           node --check script.js
-          node --check bats.js
       - name: Run tests
         run: node --test tests/*.test.js
