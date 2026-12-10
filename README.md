@@ -1,16 +1,86 @@
-# mazeSolver
+# Maze Lab
 
 [![CI](https://github.com/alextongme/mazeSolver/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/alextongme/mazeSolver/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-Graph algorithm visualizer to compare the efficiencies of various popular algorithms: Depth First Search, Breadth-First
-Search, and Bidirectional Breadth-First Search. Object-oriented maze generation engine built using Prim's algorithm.
+Three search algorithms race through the same randomly generated maze, side by side, so you can see how
+differently each one explores before it finds the route.
+
+**Live demo: https://alextongme.github.io/mazeSolver/**
+
+![Maze Lab: depth-first, breadth-first and bidirectional search solving the same maze](./maze.png)
+
+## What it does
+
+- Builds a new 40 by 40 maze on every load and every click of **Generate Maze**.
+- Solves that one maze three ways: depth-first search, breadth-first search and bidirectional breadth-first search.
+- Draws each search as it goes: the cells it explored, then the route it found.
+- Reports three numbers for each search: cells explored, route length and time taken. The fastest search is highlighted in green.
+- An **Animation Delay** slider (0 to 50 ms a step) slows the drawing down for the next maze, so the order of exploration is easy to follow.
+
+## How it works
+
+### The maze
+
+The grid starts with every wall up. Randomized Prim's algorithm then carves it:
+
+1. Put one cell in the maze.
+2. Keep a list of walls between a cell that is in the maze and one that is not.
+3. Pick a wall from the list at random, knock it down and add the cell behind it.
+4. Drop every wall that now leads to a cell already in the maze.
+5. Repeat until all 1,600 cells are in.
+
+The result is a spanning tree: every cell can be reached, and there is exactly one route between any two cells. So
+all three searches end on the same route, and what differs is how much of the maze each one had to look at.
+
+### The three searches
+
+| Search | How it explores | What to watch for |
+|---|---|---|
+| Depth-first | Follows one corridor as far as it goes, then backs up to the last junction | Cheap on a lucky first turn, and nearly the whole maze on an unlucky one |
+| Breadth-first | Visits every cell one step away, then two steps, then three | A steady flood outward from the start |
+| Bidirectional breadth-first | Runs two breadth-first searches, one from each end, until they meet | Two smaller floods in place of one large one |
+
+### Timing and drawing are separate
+
+Each search runs to completion first and is timed with `performance.now()`. As it runs it pushes one drawing step
+per explored cell onto its own queue, and a timer plays that queue back onto the canvas. The time on each card is
+the search itself, with no drawing in it, so the animation delay never changes the result.
+
+## Run it locally
+
+There is nothing to install and no build step. Clone the repository and open `index.html` in a browser.
+
+```
+git clone https://github.com/alextongme/mazeSolver.git
+open mazeSolver/index.html
+```
 
 ## Tests
-
-The tests cover the maze generator (every cell connected, no loops) and the three searches (correct route on known
-mazes, shortest route for breadth-first search, no route when the end is walled off). They load `script.js` unchanged
-in a Node sandbox and need no dependencies. CI runs them on Node 24:
 
 ```
 node --test tests/*.test.js
 ```
+
+The tests cover the maze generator (every cell connected, no loops) and the three searches (correct route on known
+mazes, shortest route for breadth-first search, no route when the end is walled off). They load `script.js` unchanged
+in a Node sandbox and need no dependencies. CI runs them on Node 24.
+
+## Project layout
+
+| File | What is in it |
+|---|---|
+| `index.html` | The page: controls, legend and one card per search |
+| `script.js` | The `Maze` class (generation, the three searches, canvas drawing), the drawing queue and the stats |
+| `style.css` | Layout, colors and the fog layers |
+| `bats.js` | The bats that fly across the background, drawn on their own canvas |
+| `tests/` | The test suite and the sandbox that loads `script.js` into Node |
+| `REVAMP.md` | Notes on the 2.0 redesign: architecture, design system and performance |
+
+## Built with
+
+Plain HTML, CSS and JavaScript, drawn on `<canvas>`. No framework, no dependencies, no bundler. Hosted on GitHub Pages.
+
+## License
+
+[MIT](./LICENSE)
