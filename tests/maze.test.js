@@ -365,6 +365,9 @@ describe('page script', () => {
                 assert.match(stat('time-' + algo), /^\d+\.\d\dms$/);
                 assert.ok(fresh.elements.get('stats-' + algo).classList.contains('solved'));
             }
+            // A generated maze has exactly one route, so all three report the same length.
+            assert.equal(stat('path-dfs'), stat('path-bfs'));
+            assert.equal(stat('path-bfs'), stat('path-bds'));
         };
 
         checkStats();

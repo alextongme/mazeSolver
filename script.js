@@ -485,7 +485,10 @@ const getRandomIndex = (arr) => {
 
 function updateStats(maze, path, solveTime, prefix) {
     document.getElementById('explored-' + prefix).textContent = maze.nodesExplored;
-    document.getElementById('path-' + prefix).textContent = path ? path.length : '--';
+    // Count steps, not entries: depth-first search lists the start cell (with no
+    // direction) and the other two searches do not.
+    const steps = path ? path.filter(([, dir]) => dir).length : '--';
+    document.getElementById('path-' + prefix).textContent = steps;
     document.getElementById('time-' + prefix).textContent = solveTime.toFixed(2) + 'ms';
     document.getElementById('stats-' + prefix).classList.add('solved');
     // Remove any previous winner highlight
