@@ -11,6 +11,7 @@
     --ink-hover: #3a3935;
     --muted: #6b675f;
     --line: #dedad1;
+    --grid: #e8e5de;         /* the graph-paper lines behind the page */
     --accent: #ef5b2a;       /* graphics: the route, the fastest card's border and badge */
     --accent-text: #c2461b;  /* the accent dark enough for text on white */
 
@@ -31,13 +32,17 @@
     box-sizing: border-box;
 }
 
+/* Graph paper: a faint 24px grid, the same idea as the mazes' own grid */
 html {
-    background: var(--paper);
+    background-color: var(--paper);
+    background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px;
 }
 
 body {
     font-family: var(--font-sans);
-    background: var(--paper);
     color: var(--ink);
     min-height: 100vh;
     min-height: 100dvh;
@@ -59,6 +64,7 @@ body {
 .control-label,
 .slider-bound,
 .legend-item,
+.result-label,
 .stat-label,
 .card-tag,
 .card-flag,
@@ -208,6 +214,49 @@ button svg {
 
 button:focus-visible {
     background: var(--ink-hover);
+}
+
+/* Both labels share one grid cell, so the button keeps the width of the longer
+   one and does not jump when "Solving…" swaps in. The hidden one also drops out
+   of the button's accessible name. */
+.refresh-label {
+    display: grid;
+    justify-items: center;
+}
+
+.refresh-label > span {
+    grid-area: 1 / 1;
+}
+
+.label-busy,
+button.busy .label-idle {
+    visibility: hidden;
+}
+
+button.busy .label-busy {
+    visibility: visible;
+}
+
+/* ---- RESULT LINE ---- */
+/* The winner in one line near the top, so it shows without scrolling on a phone */
+.result-line {
+    display: flex;
+    justify-content: center;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.6rem;
+    margin-bottom: 1.25rem;
+}
+
+.result-value {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.result-value:empty::before {
+    content: '--';
+    color: var(--muted);
 }
 
 /* ---- LEGEND ---- */
