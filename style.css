@@ -46,6 +46,7 @@ body {
     background: var(--bg);
     color: var(--foreground);
     min-height: 100vh;
+    min-height: 100dvh;
     overflow-x: hidden;
     padding: 2rem 1.5rem 3rem;
     max-width: 1400px;
@@ -652,18 +653,16 @@ footer {
         justify-content: center;
     }
 
-    .slider::-webkit-slider-thumb {
-        width: 24px;
-        height: 24px;
-    }
-
-    .slider::-moz-range-thumb {
-        width: 24px;
-        height: 24px;
-    }
-
     .legend {
         gap: 0.6rem 1rem;
+    }
+
+    .legend-item {
+        font-size: 0.7rem;
+    }
+
+    .footer-link {
+        padding: 0.9rem 0;
     }
 
     .stats {
@@ -705,8 +704,8 @@ footer {
         gap: 0.5rem 0.75rem;
     }
 
-    .legend-item {
-        font-size: 0.6rem;
+    .card {
+        padding: 0.75rem;
     }
 
     .card-header {
@@ -718,6 +717,37 @@ footer {
     }
 
     .card-desc {
-        font-size: 0.7rem;
+        font-size: 0.75rem;
+    }
+}
+
+/* Touch: a 40px-tall hit box for the slider, with the 4px track drawn inside it */
+@media (max-width: 700px), (pointer: coarse) {
+    .slider {
+        height: 40px;
+        background: transparent;
+    }
+
+    .slider::-webkit-slider-runnable-track {
+        height: 4px;
+        background: var(--current-line);
+        border-radius: 2px;
+    }
+
+    .slider::-moz-range-track {
+        height: 4px;
+        background: var(--current-line);
+        border-radius: 2px;
+    }
+
+    .slider::-webkit-slider-thumb {
+        width: 24px;
+        height: 24px;
+        margin-top: -10px;
+    }
+
+    .slider::-moz-range-thumb {
+        width: 24px;
+        height: 24px;
     }
 }
