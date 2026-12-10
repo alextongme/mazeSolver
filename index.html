@@ -36,10 +36,18 @@
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                     <path d="M13.65 2.35A8 8 0 1 0 16 8h-2a6 6 0 1 1-1.76-4.24L10 6h6V0l-2.35 2.35z" fill="currentColor"/>
                 </svg>
-                Generate Maze
+                <span class="refresh-label">
+                    <span class="label-idle">Generate Maze</span>
+                    <span class="label-busy">Solving…</span>
+                </span>
             </button>
         </div>
     </section>
+
+    <p class="result-line" aria-live="polite" aria-atomic="true">
+        <span class="result-label">Fastest</span>
+        <span class="result-value" id="result-value"></span>
+    </p>
 
     <div class="legend">
         <div class="legend-item">

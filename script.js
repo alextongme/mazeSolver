@@ -4,6 +4,7 @@ const canvasBDS = document.getElementById('canvas-bds');
 const refresh = document.getElementById('refresh');
 const slider = document.getElementById('myRange');
 const speedDisplay = document.getElementById('speed-display');
+const resultValue = document.getElementById('result-value');
 
 let ctxDFS = canvasDFS.getContext('2d');
 let ctxBFS = canvasBFS.getContext('2d');
@@ -502,6 +503,8 @@ function highlightWinner(times) {
     }
     if (winnerPrefix) {
         document.querySelector('.card[data-algo="' + winnerPrefix + '"]').classList.add('winner');
+        const name = document.querySelector('.card[data-algo="' + winnerPrefix + '"] h2').textContent;
+        resultValue.textContent = name + ' · ' + minTime.toFixed(2) + 'ms';
     }
 }
 
@@ -518,6 +521,10 @@ function runMaze() {
     document.getElementById('stats-dfs').classList.remove('solved');
     document.getElementById('stats-bfs').classList.remove('solved');
     document.getElementById('stats-bds').classList.remove('solved');
+
+    // The button reads "Solving…" and the result line empties until all three finish drawing
+    refresh.classList.add('busy');
+    resultValue.textContent = '';
 
     delayedExecDfs = makeDelayedExec(speed);
     delayedExecBfs = makeDelayedExec(speed);
@@ -563,6 +570,7 @@ function runMaze() {
         drained++;
         if (drained === 3) {
             highlightWinner({ dfs: dfsTime, bfs: bfsTime, bds: bdsTime });
+            refresh.classList.remove('busy');
         }
     };
     delayedExecDfs.onDrain(onAllDrained);
