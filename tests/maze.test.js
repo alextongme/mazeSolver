@@ -251,8 +251,8 @@ describe('breadth-first search', () => {
         );
     });
 
-    test('returns undefined when the end is walled off, and an empty path when start is the end', () => {
-        assert.equal(walledOffMaze().breadthFirstSearch(), undefined);
+    test('returns an empty path when the end is walled off, and when start is the end', () => {
+        assert.deepEqual(plain(walledOffMaze().breadthFirstSearch()), []);
         assert.deepEqual(plain(sameCellMaze().breadthFirstSearch()), []);
     });
 });
@@ -275,8 +275,8 @@ describe('bidirectional search', () => {
         assert.deepEqual(plain(sameCellMaze().bidirectionalSearch()), []);
     });
 
-    test('returns undefined when the end is walled off', () => {
-        assert.equal(walledOffMaze().bidirectionalSearch(), undefined);
+    test('returns an empty path when the end is walled off', () => {
+        assert.deepEqual(plain(walledOffMaze().bidirectionalSearch()), []);
     });
 });
 

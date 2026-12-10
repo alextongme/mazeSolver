@@ -384,6 +384,9 @@ class Maze {
                 }
             }
         }
+
+        // The queue ran dry without reaching the target: no path.
+        return [];
     }
 
     bidirectionalSearch(startKey = this.start.join(','), targetKey = this.end.join(',')) {
@@ -465,6 +468,9 @@ class Maze {
             currQueue = currQueue === startQueue ? endQueue : startQueue;
             currParents = currParents === startParents ? endParents : startParents;
         }
+
+        // Both queues ran dry without the two searches meeting: no path.
+        return [];
     }
 }
 
