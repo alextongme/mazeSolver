@@ -506,6 +506,28 @@ footer {
     color: var(--purple);
 }
 
+.footer-icons {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.footer-icon {
+    display: flex;
+    padding: 0.4rem;
+    color: var(--comment);
+    transition: color 0.3s;
+}
+
+.footer-icon:hover {
+    color: var(--purple);
+}
+
+.footer-icon svg {
+    width: 16px;
+    height: 16px;
+}
+
 /* ---- FOG ---- */
 .fog-wrapper {
     position: fixed;
