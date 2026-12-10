@@ -15,7 +15,7 @@ differently each one explores before it finds the route.
 - Builds a new 40 by 40 maze on every load and every click of **Generate Maze**.
 - Solves that one maze three ways: depth-first search, breadth-first search and bidirectional breadth-first search.
 - Draws each search as it goes: the cells it explored, then the route it found.
-- Reports three numbers for each search: cells explored, route length and time taken. The fastest search is highlighted in green.
+- Reports three numbers for each search: cells explored, route length and time taken. The fastest search is marked "Fastest".
 - An **Animation Delay** slider (0 to 50 ms a step) slows the drawing down for the next maze, so the order of exploration is easy to follow.
 
 ## How it works
@@ -72,10 +72,8 @@ in a Node sandbox and need no dependencies. CI runs them on Node 24.
 |---|---|
 | `index.html` | The page: controls, legend and one card per search |
 | `script.js` | The `Maze` class (generation, the three searches, canvas drawing), the drawing queue and the stats |
-| `style.css` | Layout, colors and the fog layers |
-| `bats.js` | The bats that fly across the background, drawn on their own canvas |
+| `style.css` | Layout and the palette, which the canvases read too |
 | `tests/` | The test suite and the sandbox that loads `script.js` into Node |
-| `REVAMP.md` | Notes on the 2.0 redesign: architecture, design system and performance |
 
 ## Built with
 

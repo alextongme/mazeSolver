@@ -1,32 +1,28 @@
 /* ========================================
-   MAZE LAB — Dracula Theme
-   Matching alextong.me aesthetic
+   MAZE LAB — graph paper
+   Flat surfaces with 1px borders and no shadows. The accent marks the answer
+   only: the route and the fastest card.
    ======================================== */
 
 :root {
-    /* Dracula palette */
-    --bg: #0d1117;
-    --bg-card: #1e1e2e;
-    --current-line: #44475a;
-    --selection: #44475a;
-    --foreground: #f8f8f2;
-    --comment: #6272a4;
-    --red: #ff5555;
-    --orange: #ffb86c;
-    --yellow: #f1fa8c;
-    --green: #50fa7b;
-    --cyan: #8be9fd;
-    --purple: #bd93f9;
-    --pink: #ff79c6;
+    --paper: #f4f2ed;
+    --card: #ffffff;
+    --ink: #1c1c1a;
+    --ink-hover: #3a3935;
+    --muted: #6b675f;
+    --line: #dedad1;
+    --accent: #ef5b2a;       /* graphics: the route, the fastest card's border and badge */
+    --accent-text: #c2461b;  /* the accent dark enough for text on white */
 
-    /* Semantic */
-    --border: #44475a;
-    --border-hover: #6272a4;
-    --text-dim: rgba(98, 114, 164, 0.6);
+    /* The canvases read these (script.js), so page and mazes share one palette. */
+    --maze-wall: #e2ddd2;
+    --maze-corridor: #ffffff;
+    --maze-explored: #a8c0ea;
+    --maze-route: #ef5b2a;
+    --maze-marker: #1c1c1a;
 
-    /* Fonts — matching alextong.me */
-    --font-sans: 'DM Sans', sans-serif;
-    --font-mono: 'DM Mono', monospace;
+    --font-mono: 'Martian Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+    --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 *, *::before, *::after {
@@ -36,107 +32,67 @@
 }
 
 html {
-    background: var(--bg);
-    font-size: 16px;
-    scroll-behavior: smooth;
+    background: var(--paper);
 }
 
 body {
     font-family: var(--font-sans);
-    background: var(--bg);
-    color: var(--foreground);
+    background: var(--paper);
+    color: var(--ink);
     min-height: 100vh;
     min-height: 100dvh;
-    overflow-x: hidden;
-    padding: 2rem 1.5rem 3rem;
+    padding: 2.5rem 1.5rem 3rem;
     max-width: 1400px;
     margin: 0 auto;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 }
 
-/* Grain overlay — matching alextong.me */
-body::before {
-    content: '';
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 9999;
-    opacity: 0.03;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-    background-repeat: repeat;
-    background-size: 256px 256px;
+/* One focus ring for everything */
+:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
 }
 
-/* Bat canvas */
-#bat-canvas {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 2;
-}
-
-/* All content above fog */
-header, .controls, .legend, .grid, footer {
-    position: relative;
-    z-index: 10;
+/* Small mono labels */
+.subtitle,
+.control-label,
+.slider-bound,
+.legend-item,
+.stat-label,
+.card-tag,
+.card-flag,
+.footer-link {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
 }
 
 /* ---- HEADER ---- */
 header {
     text-align: center;
-    margin-bottom: 2.5rem;
-    animation: fadeDown 0.6s ease-out both;
-}
-
-.header-top {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 1.5rem;
-    margin-bottom: 0.25rem;
-}
-
-.header-label {
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
-    letter-spacing: 0.15em;
-    color: var(--text-dim);
-    text-transform: uppercase;
+    margin-bottom: 2rem;
 }
 
 h1 {
-    font-family: var(--font-sans);
+    font-family: var(--font-mono);
+    font-stretch: 112.5%;
     font-size: clamp(2rem, 5vw, 3.5rem);
     font-weight: 700;
-    letter-spacing: 0.08em;
-    color: var(--foreground);
+    letter-spacing: -0.01em;
     line-height: 1;
 }
 
-.bat-icon {
-    vertical-align: middle;
-    margin-left: 0.15em;
-    color: var(--comment);
-    transition: color 0.3s;
-}
-
-header:hover .bat-icon {
-    color: var(--purple);
-}
-
-h1 .accent {
-    color: var(--pink);
-    text-shadow: 0 0 30px rgba(255, 121, 198, 0.3);
+.h1-light {
+    font-weight: 300;
 }
 
 .subtitle {
-    font-family: var(--font-mono);
     font-size: 0.7rem;
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-    color: var(--comment);
-    margin-top: 0.5rem;
+    letter-spacing: 0.12em;
+    margin-top: 0.75rem;
 }
 
 /* ---- CONTROLS ---- */
@@ -148,13 +104,9 @@ h1 .accent {
     flex-wrap: wrap;
     margin-bottom: 1.5rem;
     padding: 1.25rem 1.5rem;
-    background:
-        radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
-        var(--bg-card);
-    background-size: 24px 24px, auto;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    animation: fadeDown 0.6s 0.1s ease-out both;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
 }
 
 .control-group {
@@ -163,14 +115,25 @@ h1 .accent {
     max-width: 400px;
 }
 
+.control-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 0.25rem;
+}
+
 .control-label {
-    font-family: var(--font-mono);
     font-size: 0.7rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--comment);
-    display: block;
-    margin-bottom: 0.6rem;
+}
+
+.slider-value {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    font-weight: 500;
+}
+
+.slider-bound {
+    text-transform: none;
 }
 
 .slider-row {
@@ -179,32 +142,26 @@ h1 .accent {
     gap: 0.75rem;
 }
 
-.slider-value {
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    color: var(--purple);
-    min-width: 3.5em;
-    text-align: right;
-    font-weight: 600;
-}
-
-.slider-bound {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    color: var(--text-dim);
-}
-
-/* Custom range slider */
+/* Range slider: the input is the hit box, the 4px track is drawn inside it */
 .slider {
     -webkit-appearance: none;
     appearance: none;
     flex: 1;
-    height: 4px;
-    background: var(--current-line);
-    border-radius: 2px;
-    outline: none;
+    height: 24px;
+    background: transparent;
     cursor: pointer;
-    direction: rtl;
+}
+
+.slider::-webkit-slider-runnable-track {
+    height: 4px;
+    background: var(--line);
+    border-radius: 2px;
+}
+
+.slider::-moz-range-track {
+    height: 4px;
+    background: var(--line);
+    border-radius: 2px;
 }
 
 .slider::-webkit-slider-thumb {
@@ -212,105 +169,90 @@ h1 .accent {
     appearance: none;
     width: 18px;
     height: 18px;
-    background: var(--purple);
+    margin-top: -7px;
+    background: var(--ink);
+    border: none;
     border-radius: 50%;
-    cursor: pointer;
-    box-shadow: 0 0 12px rgba(189, 147, 249, 0.4);
-    transition: box-shadow 0.2s, transform 0.2s;
-}
-
-.slider::-webkit-slider-thumb:hover {
-    box-shadow: 0 0 20px rgba(189, 147, 249, 0.6);
-    transform: scale(1.15);
 }
 
 .slider::-moz-range-thumb {
     width: 18px;
     height: 18px;
-    background: var(--purple);
+    background: var(--ink);
     border: none;
     border-radius: 50%;
-    cursor: pointer;
-    box-shadow: 0 0 12px rgba(189, 147, 249, 0.4);
-}
-
-.control-buttons {
-    display: flex;
-    gap: 0.75rem;
 }
 
 button {
     font-family: var(--font-mono);
     font-size: 0.7rem;
     font-weight: 500;
-    letter-spacing: 0.12em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    padding: 0.7rem 1.5rem;
-    border: 1px solid var(--purple);
-    border-radius: 8px;
-    background: var(--purple);
-    color: var(--bg);
+    padding: 0.75rem 1.5rem;
+    border: 1px solid var(--ink);
+    border-radius: 4px;
+    background: var(--ink);
+    color: var(--card);
     cursor: pointer;
-    transition: all 0.25s ease;
     display: flex;
     align-items: center;
     gap: 0.5rem;
     white-space: nowrap;
-    box-shadow: 0 0 16px rgba(189, 147, 249, 0.2);
-}
-
-button:hover {
-    background: var(--purple);
-    color: var(--bg);
-    box-shadow: 0 0 32px rgba(189, 147, 249, 0.4);
-    transform: translateY(-1px);
-}
-
-button:active {
-    transform: translateY(0);
+    transition: background-color 0.15s;
 }
 
 button svg {
     flex-shrink: 0;
 }
 
+button:focus-visible {
+    background: var(--ink-hover);
+}
+
 /* ---- LEGEND ---- */
 .legend {
     display: flex;
     justify-content: center;
-    gap: 1.5rem;
+    gap: 0.75rem 1.5rem;
     flex-wrap: wrap;
     margin-bottom: 2rem;
-    animation: fadeDown 0.6s 0.15s ease-out both;
 }
 
 .legend-item {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
-    color: var(--comment);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    gap: 0.45rem;
 }
 
 .legend-swatch {
     width: 10px;
     height: 10px;
-    border-radius: 2px;
+    border-radius: 1px;
     flex-shrink: 0;
 }
 
-.legend-circle {
+.legend-start {
+    background: var(--maze-marker);
     border-radius: 50%;
-    box-shadow: 0 0 6px rgba(255, 121, 198, 0.6);
 }
 
-.legend-diamond {
-    transform: rotate(45deg);
-    border-radius: 1px;
-    box-shadow: 0 0 6px rgba(80, 250, 123, 0.6);
+.legend-end {
+    background: var(--maze-marker);
+    transform: rotate(45deg) scale(0.85);
+}
+
+.legend-corridor {
+    background: var(--maze-corridor);
+    border: 1px solid var(--line);
+}
+
+.legend-explored {
+    background: var(--maze-explored);
+}
+
+.legend-route {
+    background: var(--maze-route);
 }
 
 /* ---- MAIN GRID ---- */
@@ -323,56 +265,14 @@ button svg {
 
 /* ---- CARD ---- */
 .card {
-    position: relative;
-    background:
-        radial-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
-        var(--bg-card);
-    background-size: 24px 24px, auto;
-    border: 1px solid var(--border);
-    border-radius: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 6px;
     padding: 1.25rem;
-    transition: border-color 0.3s, box-shadow 0.3s;
-    animation: fadeUp 0.5s calc(var(--delay) * 0.12s + 0.2s) ease-out both;
-}
-
-.card::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(135deg, var(--purple), var(--pink));
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: 0;
-    transition: opacity 0.3s;
-    pointer-events: none;
-}
-
-.card:hover::before {
-    opacity: 1;
-}
-
-.card:hover {
-    border-color: transparent;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15), 0 8px 32px rgba(0, 0, 0, 0.1);
 }
 
 .card.winner {
-    border-color: transparent;
-    box-shadow: 0 0 20px rgba(80, 250, 123, 0.15);
-}
-
-.card.winner::before {
-    opacity: 1;
-    background: linear-gradient(135deg, var(--green), var(--cyan));
-}
-
-.card.winner .card-badge {
-    color: var(--green);
-    background: rgba(80, 250, 123, 0.1);
-    border-color: rgba(80, 250, 123, 0.25);
+    border-color: var(--accent);
 }
 
 .card-header {
@@ -386,42 +286,48 @@ button svg {
     font-family: var(--font-mono);
     font-size: 0.65rem;
     font-weight: 500;
-    color: var(--pink);
-    background: rgba(255, 121, 198, 0.1);
-    border: 1px solid rgba(255, 121, 198, 0.2);
-    border-radius: 6px;
-    padding: 0.3rem 0.5rem;
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.3rem 0.45rem;
     line-height: 1;
 }
 
+.card.winner .card-badge {
+    background: var(--accent);
+    border-color: var(--accent);
+}
+
 h2 {
-    font-family: var(--font-sans);
-    font-size: 0.9rem;
+    font-size: 1rem;
     font-weight: 600;
-    letter-spacing: 0.02em;
-    color: var(--foreground);
     line-height: 1.2;
 }
 
 .card-tag {
-    font-family: var(--font-mono);
     font-size: 0.6rem;
-    font-weight: 400;
-    letter-spacing: 0.15em;
-    color: var(--comment);
-    text-transform: uppercase;
 }
 
-/* Canvas wrapper with corner accents */
+/* "Fastest": the winner says so in words, not only in colour */
+.card-flag {
+    display: none;
+    margin-left: auto;
+    font-size: 0.6rem;
+    font-weight: 500;
+    color: var(--accent-text);
+}
+
+.card.winner .card-flag {
+    display: block;
+}
+
+/* The canvas leaves no wall on its top and left edges; the padding adds one,
+   so the maze is framed evenly on all four sides. */
 .canvas-wrap {
-    position: relative;
-    background: #282a36;
-    border-radius: 10px;
-    overflow: hidden;
+    background: var(--maze-wall);
+    border-radius: 2px;
+    padding: 6px 0 0 6px;
     margin-bottom: 0.75rem;
-    display: flex;
-    justify-content: center;
-    align-items: center;
 }
 
 .canvas-wrap canvas {
@@ -430,50 +336,47 @@ h2 {
     height: auto;
 }
 
-
 /* Stats */
 .stats {
     display: flex;
-    gap: 1rem;
+    gap: 0.5rem;
     margin-bottom: 0.75rem;
 }
 
 .stat {
     flex: 1;
-    background: rgba(255, 255, 255, 0.02);
-    border: 1px solid var(--border);
-    border-radius: 6px;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: 4px;
     padding: 0.5rem 0.6rem;
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
+    gap: 0.2rem;
 }
 
 .stat-label {
-    font-family: var(--font-mono);
     font-size: 0.6rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--text-dim);
 }
 
 .stat-value {
     font-family: var(--font-mono);
     font-size: 1.1rem;
     font-weight: 500;
-    color: var(--comment);
-    transition: color 0.4s, text-shadow 0.4s;
+    color: var(--muted);
 }
 
 .stats.solved .stat-value {
-    color: var(--green);
-    text-shadow: 0 0 20px rgba(80, 250, 123, 0.2);
+    color: var(--ink);
+}
+
+.card.winner .stat:last-child .stat-value {
+    color: var(--accent-text);
 }
 
 .card-desc {
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     line-height: 1.55;
-    color: var(--comment);
+    color: var(--muted);
 }
 
 /* ---- FOOTER ---- */
@@ -485,25 +388,9 @@ footer {
     padding-top: 1rem;
 }
 
-.footer-line {
-    flex: 1;
-    max-width: 120px;
-    height: 1px;
-    background: linear-gradient(to right, transparent, var(--border), transparent);
-}
-
 .footer-link {
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
-    letter-spacing: 0.15em;
-    text-transform: uppercase;
-    color: var(--comment);
     text-decoration: none;
-    transition: color 0.3s;
-}
-
-.footer-link:hover {
-    color: var(--purple);
+    transition: color 0.15s;
 }
 
 .footer-icons {
@@ -515,12 +402,8 @@ footer {
 .footer-icon {
     display: flex;
     padding: 0.4rem;
-    color: var(--comment);
-    transition: color 0.3s;
-}
-
-.footer-icon:hover {
-    color: var(--purple);
+    color: var(--muted);
+    transition: color 0.15s;
 }
 
 .footer-icon svg {
@@ -528,105 +411,38 @@ footer {
     height: 16px;
 }
 
+.footer-link:focus-visible,
+.footer-icon:focus-visible {
+    color: var(--ink);
+}
+
 /* Rhino home link: on hover it changes colour and grazes (the head dips,
    chews twice and comes back up, the same move as on alextong.me). The graze
    is the <animate> inside the path, started from JS on mouse hover only and
    skipped for reduced motion. The colour also shows on keyboard focus. */
-.rhino-link path { transition: fill 0.3s ease; }
-.rhino-link:focus-visible path { fill: var(--purple); }
+.rhino-link path { transition: fill 0.15s ease; }
+.rhino-link:focus-visible path { fill: var(--ink); }
+
+/* Hover styles only where there is a mouse; each repeats a :focus-visible style above */
 @media (hover: hover) and (pointer: fine) {
-  .rhino-link:hover path { fill: var(--purple); }
+    button:hover {
+        background: var(--ink-hover);
+    }
+
+    .footer-link:hover,
+    .footer-icon:hover {
+        color: var(--ink);
+    }
+
+    .rhino-link:hover path {
+        fill: var(--ink);
+    }
 }
 
-/* ---- FOG ---- */
-.fog-wrapper {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 1;
-    filter: blur(2px) saturate(1.3) hue-rotate(220deg) brightness(1.1);
-}
-
-.fog-layer {
-    position: absolute;
-    top: 0;
-    height: 100%;
-    width: 200%;
-    will-change: left, opacity;
-    transform: translateZ(0);
-}
-
-.fog-img {
-    float: left;
-    height: 100%;
-    width: 50%;
-    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 20%, black 80%, transparent 100%);
-    mask-image: linear-gradient(to right, transparent 0%, black 20%, black 80%, transparent 100%);
-}
-
-.fog-layer-1 {
-    animation:
-        fog-opacity-1 30s linear infinite,
-        fog-drift 60s linear infinite;
-}
-.fog-1 {
-    background: url("fog1.png") center center / cover no-repeat transparent;
-}
-
-.fog-layer-2 {
-    animation:
-        fog-opacity-2 42s linear infinite,
-        fog-drift 45s linear infinite;
-}
-.fog-2 {
-    background: url("fog2.png") center center / cover no-repeat transparent;
-}
-
-.fog-layer-3 {
-    animation:
-        fog-opacity-3 36s linear infinite,
-        fog-drift 35s linear infinite;
-}
-
-@keyframes fog-drift {
-    0% { left: 0; }
-    100% { left: -100%; }
-}
-
-@keyframes fog-opacity-1 {
-    0% { opacity: 0.35; }
-    22% { opacity: 0.6; }
-    40% { opacity: 0.4; }
-    58% { opacity: 0.55; }
-    80% { opacity: 0.35; }
-    100% { opacity: 0.35; }
-}
-
-@keyframes fog-opacity-2 {
-    0% { opacity: 0.45; }
-    25% { opacity: 0.25; }
-    50% { opacity: 0.2; }
-    80% { opacity: 0.4; }
-    100% { opacity: 0.45; }
-}
-
-@keyframes fog-opacity-3 {
-    0% { opacity: 0.35; }
-    27% { opacity: 0.2; }
-    52% { opacity: 0.3; }
-    68% { opacity: 0.2; }
-    100% { opacity: 0.35; }
-}
-
-/* ---- ANIMATIONS ---- */
-@keyframes fadeDown {
-    from { opacity: 0; transform: translateY(-12px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes fadeUp {
-    from { opacity: 0; transform: translateY(16px); }
-    to   { opacity: 1; transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        transition: none !important;
+    }
 }
 
 /* ---- RESPONSIVE ---- */
@@ -636,7 +452,7 @@ footer {
     }
     .card:last-child {
         grid-column: 1 / -1;
-        max-width: 50%;
+        width: calc(50% - 0.625rem);
         justify-self: center;
     }
 }
@@ -656,7 +472,7 @@ footer {
     }
 
     .card:last-child {
-        max-width: 100%;
+        width: auto;
     }
 
     .card {
@@ -672,10 +488,6 @@ footer {
 
     .control-group {
         max-width: 100%;
-    }
-
-    .control-buttons {
-        justify-content: center;
     }
 
     button {
@@ -697,16 +509,8 @@ footer {
         padding: 0.9rem 0;
     }
 
-    .stats {
-        gap: 0.5rem;
-    }
-
     .stat-value {
         font-size: 0.85rem;
-    }
-
-    h1 {
-        letter-spacing: 0.04em;
     }
 }
 
@@ -715,21 +519,9 @@ footer {
         padding: 1rem 0.5rem 1.5rem;
     }
 
-    h1 {
-        letter-spacing: 0.02em;
-    }
-
-    .header-top {
-        gap: 0.75rem;
-    }
-
-    .header-label {
-        display: none;
-    }
-
     .subtitle {
         font-size: 0.6rem;
-        letter-spacing: 0.2em;
+        letter-spacing: 0.08em;
     }
 
     .legend {
@@ -745,31 +537,18 @@ footer {
     }
 
     h2 {
-        font-size: 0.8rem;
+        font-size: 0.9rem;
     }
 
     .card-desc {
-        font-size: 0.75rem;
+        font-size: 0.8rem;
     }
 }
 
-/* Touch: a 40px-tall hit box for the slider, with the 4px track drawn inside it */
+/* Touch: a 40px-tall hit box for the slider and a bigger thumb */
 @media (max-width: 700px), (pointer: coarse) {
     .slider {
         height: 40px;
-        background: transparent;
-    }
-
-    .slider::-webkit-slider-runnable-track {
-        height: 4px;
-        background: var(--current-line);
-        border-radius: 2px;
-    }
-
-    .slider::-moz-range-track {
-        height: 4px;
-        background: var(--current-line);
-        border-radius: 2px;
     }
 
     .slider::-webkit-slider-thumb {
