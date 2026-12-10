@@ -528,6 +528,16 @@ footer {
     height: 16px;
 }
 
+/* Rhino home link: on hover it changes colour and grazes (the head dips,
+   chews twice and comes back up, the same move as on alextong.me). The graze
+   is the <animate> inside the path, started from JS on mouse hover only and
+   skipped for reduced motion. The colour also shows on keyboard focus. */
+.rhino-link path { transition: fill 0.3s ease; }
+.rhino-link:focus-visible path { fill: var(--purple); }
+@media (hover: hover) and (pointer: fine) {
+  .rhino-link:hover path { fill: var(--purple); }
+}
+
 /* ---- FOG ---- */
 .fog-wrapper {
     position: fixed;
