@@ -8,7 +8,7 @@ differently each one explores before it finds the route.
 
 **Live demo: https://alextongme.github.io/mazeSolver/**
 
-![Maze Lab: depth-first, breadth-first and bidirectional search solving the same maze](./maze.png)
+![Maze Lab: depth-first, breadth-first and bidirectional search racing through the same maze](./docs/maze.gif)
 
 ## What it does
 
@@ -79,6 +79,14 @@ in a Node sandbox and need no dependencies. CI runs them on Node 24.
 
 Plain HTML, CSS and JavaScript, drawn on `<canvas>`. No framework, no dependencies, no bundler. Hosted on GitHub Pages.
 
+## Status
+
+Finished and live. First built in February 2021, restyled in December 2026.
+
 ## License
 
 [MIT](./LICENSE)
+
+---
+
+Built by [Alex Tong](https://alextong.me/?utm_source=github&utm_medium=bio&utm_campaign=evergreen&utm_content=footer).
