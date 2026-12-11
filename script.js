@@ -52,10 +52,51 @@ const cssColor = (name, fallback) => {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 };
 const COLORS = {
-    corridor: cssColor('--maze-corridor', '#ffffff'),
-    explored: cssColor('--maze-explored', '#ffbf3c'),
-    route: cssColor('--maze-route', '#b1179b'),
-    marker: cssColor('--maze-marker', '#b1179b'),
+    wall: cssColor('--maze-wall', '#4b4b6e'),
+    corridor: cssColor('--maze-corridor', '#000000'),
+    explored: {
+        dfs: cssColor('--maze-explored-dfs', '#00a6d6'),
+        bfs: cssColor('--maze-explored-bfs', '#9b3dff'),
+        bds: cssColor('--maze-explored-bds', '#22b14c'),
+    },
+    route: cssColor('--maze-route', '#ffe11a'),
+    marker: cssColor('--maze-marker', '#ffffff'),
+    markerEdge: cssColor('--maze-marker-edge', '#000000'),
+};
+// Every block gets a 1px light top-left edge and a dark bottom-right edge,
+// drawn over its own colour, so one pair of tints bevels every colour.
+const BEVEL = {
+    light: 'rgba(255, 255, 255, 0.45)',
+    dark: 'rgba(0, 0, 0, 0.4)',
+};
+// The marker sprites, one character per pixel: start is a play button and
+// finish is a star. Each pixel is SPRITE_PIXEL canvas pixels wide.
+const SPRITES = {
+    start: [
+        'X......',
+        'XXX....',
+        'XXXXX..',
+        'XXXXXXX',
+        'XXXXX..',
+        'XXX....',
+        'X......',
+    ],
+    finish: [
+        '....X....',
+        '...XXX...',
+        'XXXXXXXXX',
+        '.XXXXXXX.',
+        '..XXXXX..',
+        '.XXX.XXX.',
+        '.XX...XX.',
+    ],
+};
+const SPRITE_PIXEL = 2;
+const STEP_OFFSET = {
+    up: [0, -1],
+    down: [0, 1],
+    left: [-1, 0],
+    right: [1, 0],
 };
 const OPPOSITE_DIRECTION = {
     left: 'right',
@@ -73,6 +114,7 @@ class Maze {
         this.end = [getRandomIndex(this.grid[0]), getRandomIndex(this.grid[0])];
         this.size = size;
         this.nodesExplored = 0;
+        this.exploredColor = COLORS.explored.dfs;
 
         this.grid[this.start[0]][this.start[1]].start = true;
         this.grid[this.end[0]][this.end[1]].end = true;
@@ -104,7 +146,20 @@ class Maze {
     }
 
     paint() {
-        // First pass: draw all paths
+        // Walls: the whole board in the wall colour, bevelled into blocks one
+        // corridor-width wide. The corridors are then drawn over it, flat.
+        const extent = this.grid.length * 2 * POSITION_SIZE;
+        this.ctx.fillStyle = COLORS.wall;
+        this.ctx.fillRect(0, 0, extent, extent);
+        for (let i = 0; i < extent; i += POSITION_SIZE) {
+            this.ctx.fillStyle = BEVEL.light;
+            this.ctx.fillRect(0, i, extent, 1);
+            this.ctx.fillRect(i, 0, 1, extent);
+            this.ctx.fillStyle = BEVEL.dark;
+            this.ctx.fillRect(0, i + POSITION_SIZE - 1, extent, 1);
+            this.ctx.fillRect(i + POSITION_SIZE - 1, 0, 1, extent);
+        }
+
         for (let i = 0; i < this.grid.length; i++) {
             for (let j = 0; j < this.grid[0].length; j++) {
                 let currNode = this.grid[i][j];
@@ -132,47 +187,57 @@ class Maze {
         this.drawMarkers();
     }
 
-    // Orienteering-map markers: start is a hollow triangle and finish is a double
-    // circle, both in the marker colour, so the shape tells them apart. Each is
-    // built from filled shapes (marker, then corridor colour inside) and sits on
-    // a corridor-coloured halo so it stays readable over the explored cells and
-    // the route. Markers are larger than a cell, so they are drawn again after
-    // every step that could paint over them.
+    // Start and finish are white pixel sprites with a black edge, so they read
+    // over any colour. They are larger than a cell, so they are drawn again
+    // after every step that could paint over them.
     drawMarkers() {
-        const [sr, sc] = this.start;
-        const sx = POSITION_SIZE * sc * 2 + POSITION_SIZE / 2;
-        const sy = POSITION_SIZE * sr * 2 + POSITION_SIZE / 2;
-        this.fillTriangle(sx, sy, POSITION_SIZE * 1.95, COLORS.corridor);
-        this.fillTriangle(sx, sy, POSITION_SIZE * 1.55, COLORS.marker);
-        this.fillTriangle(sx, sy, POSITION_SIZE * 0.9, COLORS.corridor);
-
-        const [er, ec] = this.end;
-        const ex = POSITION_SIZE * ec * 2 + POSITION_SIZE / 2;
-        const ey = POSITION_SIZE * er * 2 + POSITION_SIZE / 2;
-        this.fillCircle(ex, ey, POSITION_SIZE * 1.55, COLORS.corridor);
-        this.fillCircle(ex, ey, POSITION_SIZE * 1.35, COLORS.marker);
-        this.fillCircle(ex, ey, POSITION_SIZE * 1.05, COLORS.corridor);
-        this.fillCircle(ex, ey, POSITION_SIZE * 0.75, COLORS.marker);
-        this.fillCircle(ex, ey, POSITION_SIZE * 0.45, COLORS.corridor);
+        this.drawSprite(SPRITES.start, this.start);
+        this.drawSprite(SPRITES.finish, this.end);
     }
 
-    fillCircle(x, y, r, color) {
-        this.ctx.fillStyle = color;
-        this.ctx.beginPath();
-        this.ctx.arc(x, y, r, 0, Math.PI * 2);
-        this.ctx.fill();
+    drawSprite(sprite, [row, col]) {
+        const p = SPRITE_PIXEL;
+        const left = Math.round(POSITION_SIZE * col * 2 + POSITION_SIZE / 2 - (sprite[0].length * p) / 2);
+        const top = Math.round(POSITION_SIZE * row * 2 + POSITION_SIZE / 2 - (sprite.length * p) / 2);
+        // The edge first: every pixel grown by 1 on each side, then the pixels
+        for (const [color, grow] of [[COLORS.markerEdge, 1], [COLORS.marker, 0]]) {
+            this.ctx.fillStyle = color;
+            sprite.forEach((line, r) => {
+                for (let c = 0; c < line.length; c++) {
+                    if (line[c] === 'X') {
+                        this.ctx.fillRect(left + c * p - grow, top + r * p - grow, p + grow * 2, p + grow * 2);
+                    }
+                }
+            });
+        }
     }
 
-    // Equilateral, pointing up, centred on (x, y); r is the distance to each corner.
-    fillTriangle(x, y, r, color) {
-        const half = r * Math.sqrt(3) / 2;
+    // One block: the colour, then a light top-left edge and a dark bottom-right one
+    fillBlock(x, y, color) {
+        const s = POSITION_SIZE;
         this.ctx.fillStyle = color;
-        this.ctx.beginPath();
-        this.ctx.moveTo(x, y - r);
-        this.ctx.lineTo(x + half, y + r / 2);
-        this.ctx.lineTo(x - half, y + r / 2);
-        this.ctx.closePath();
-        this.ctx.fill();
+        this.ctx.fillRect(x, y, s, s);
+        this.ctx.fillStyle = BEVEL.light;
+        this.ctx.fillRect(x, y, s, 1);
+        this.ctx.fillRect(x, y + 1, 1, s - 1);
+        this.ctx.fillStyle = BEVEL.dark;
+        this.ctx.fillRect(x + 1, y + s - 1, s - 1, 1);
+        this.ctx.fillRect(x + s - 1, y + 1, 1, s - 2);
+    }
+
+    // One step of a search or of the route: the cell (unless a marker sits on
+    // it) and the opening it was reached through, then the markers on top.
+    paintStep(row, col, dir, color) {
+        const x = POSITION_SIZE * col * 2;
+        const y = POSITION_SIZE * row * 2;
+        if (this.grid[row][col].start === false && this.grid[row][col].end === false) {
+            this.fillBlock(x, y, color);
+        }
+        if (STEP_OFFSET[dir]) {
+            const [dx, dy] = STEP_OFFSET[dir];
+            this.fillBlock(x + dx * POSITION_SIZE, y + dy * POSITION_SIZE, color);
+        }
+        this.drawMarkers();
     }
 
     paintCorrectPath(keys, color) {
@@ -180,25 +245,7 @@ class Maze {
             const [currKey, dir] = key;
             this.delayedExec(() => {
                 const [row, col] = this.keyToPosition(currKey);
-                const x = POSITION_SIZE * col * 2;
-                const y = POSITION_SIZE * row * 2;
-                if (this.grid[row][col].start === false && this.grid[row][col].end === false) {
-                    this.ctx.fillStyle = color;
-                    this.ctx.fillRect(x, y, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (dir === 'up') {
-                    this.ctx.fillRect(x, y - POSITION_SIZE, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (dir === 'down') {
-                    this.ctx.fillRect(x, y + POSITION_SIZE, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (dir === 'left') {
-                    this.ctx.fillRect(x - POSITION_SIZE, y, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (dir === 'right') {
-                    this.ctx.fillRect(x + POSITION_SIZE, y, POSITION_SIZE, POSITION_SIZE);
-                }
-                this.drawMarkers();
+                this.paintStep(row, col, dir, color);
             });
         }
     }
@@ -289,25 +336,7 @@ class Maze {
 
         this.delayedExec(() => {
             const [row, col] = this.keyToPosition(currKey);
-            const x = POSITION_SIZE * col * 2;
-            const y = POSITION_SIZE * row * 2;
-            if (this.grid[row][col].start === false && this.grid[row][col].end === false) {
-                this.ctx.fillStyle = COLORS.explored;
-                this.ctx.fillRect(x, y, POSITION_SIZE, POSITION_SIZE);
-            }
-            if (dir === 'up') {
-                this.ctx.fillRect(x, y - POSITION_SIZE, POSITION_SIZE, POSITION_SIZE);
-            }
-            if (dir === 'down') {
-                this.ctx.fillRect(x, y + POSITION_SIZE, POSITION_SIZE, POSITION_SIZE);
-            }
-            if (dir === 'left') {
-                this.ctx.fillRect(x - POSITION_SIZE, y, POSITION_SIZE, POSITION_SIZE);
-            }
-            if (dir === 'right') {
-                this.ctx.fillRect(x + POSITION_SIZE, y, POSITION_SIZE, POSITION_SIZE);
-            }
-            this.drawMarkers();
+            this.paintStep(row, col, dir, this.exploredColor);
         });
 
         if (currKey === targetKey) {
@@ -338,25 +367,7 @@ class Maze {
 
             this.delayedExec(() => {
                 const [row, col] = this.keyToPosition(currKey);
-                const x = POSITION_SIZE * col * 2;
-                const y = POSITION_SIZE * row * 2;
-                if (this.grid[row][col].start === false && this.grid[row][col].end === false) {
-                    this.ctx.fillStyle = COLORS.explored;
-                    this.ctx.fillRect(x, y, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (dir === 'up') {
-                    this.ctx.fillRect(x, y - POSITION_SIZE, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (dir === 'down') {
-                    this.ctx.fillRect(x, y + POSITION_SIZE, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (dir === 'left') {
-                    this.ctx.fillRect(x - POSITION_SIZE, y, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (dir === 'right') {
-                    this.ctx.fillRect(x + POSITION_SIZE, y, POSITION_SIZE, POSITION_SIZE);
-                }
-                this.drawMarkers();
+                this.paintStep(row, col, dir, this.exploredColor);
             });
 
             if (currKey === targetKey) {
@@ -409,25 +420,7 @@ class Maze {
 
             this.delayedExec(() => {
                 const [row, col] = this.keyToPosition(currKey);
-                const x = POSITION_SIZE * col * 2;
-                const y = POSITION_SIZE * row * 2;
-                if (this.grid[row][col].start === false && this.grid[row][col].end === false) {
-                    this.ctx.fillStyle = COLORS.explored;
-                    this.ctx.fillRect(x, y, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (dir === 'up') {
-                    this.ctx.fillRect(x, y - POSITION_SIZE, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (dir === 'down') {
-                    this.ctx.fillRect(x, y + POSITION_SIZE, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (dir === 'left') {
-                    this.ctx.fillRect(x - POSITION_SIZE, y, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (dir === 'right') {
-                    this.ctx.fillRect(x + POSITION_SIZE, y, POSITION_SIZE, POSITION_SIZE);
-                }
-                this.drawMarkers();
+                this.paintStep(row, col, dir, this.exploredColor);
             });
 
             const neighbors = this.getNeighbors(currKey);
@@ -540,6 +533,10 @@ function runMaze() {
     mazeDFS.generate();
     let mazeBFS = Maze.clone(mazeDFS, ctxBFS, delayedExecBfs);
     let mazeBDS = Maze.clone(mazeDFS, ctxBDS, delayedExecBds);
+
+    mazeDFS.exploredColor = COLORS.explored.dfs;
+    mazeBFS.exploredColor = COLORS.explored.bfs;
+    mazeBDS.exploredColor = COLORS.explored.bds;
 
     mazeDFS.paint();
     mazeBFS.paint();

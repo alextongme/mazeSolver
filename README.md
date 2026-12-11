@@ -17,8 +17,9 @@ differently each one explores before it finds the route.
 - Draws each search as it goes: the cells it explored, then the route it found.
 - Reports three numbers for each search: cells explored, route length and time taken. The fastest search is marked "Fastest".
 - An **Animation delay** slider (0 to 50 ms a step) slows the drawing down for the next maze, so the order of exploration is easy to follow.
-- Draws the mazes like an orienteering map: green walls, white paths, yellow for explored ground, and the course
-  printed over it in magenta, with the sport's own symbols for start (a triangle) and finish (a double circle).
+- Looks like an 8-bit falling-block arcade game: bevelled blocks on a black screen, pixel type, and pixel icons. Each
+  search lights up the cells it explores in its own block colour (cyan for depth-first, purple for breadth-first, green
+  for bidirectional), the route is yellow, and the start and finish are a white play button and star.
 
 ## How it works
 
@@ -74,7 +75,7 @@ in a Node sandbox and need no dependencies. CI runs them on Node 24.
 |---|---|
 | `index.html` | The page: controls, map key and one maze per search |
 | `script.js` | The `Maze` class (generation, the three searches, canvas drawing), the drawing queue and the stats |
-| `style.css` | Layout and the orienteering-map palette, which the canvases read too |
+| `style.css` | Layout and the arcade palette, which the canvases read too |
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The tab and home-screen icons |
 | `tests/` | The test suite and the sandbox that loads `script.js` into Node |
 
@@ -84,7 +85,7 @@ Plain HTML, CSS and JavaScript, drawn on `<canvas>`. No framework, no dependenci
 
 ## Status
 
-Finished and live. First built in February 2021, redesigned as an orienteering map in December 2026.
+Finished and live. First built in February 2021, redesigned as an 8-bit arcade game in December 2026.
 
 ## License
 
