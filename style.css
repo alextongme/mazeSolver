@@ -92,6 +92,29 @@ body::after {
     gap: 1.75rem 3rem;
 }
 
+/* Back to alextong.me: a quiet label over the title, like the control labels */
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--dim);
+    text-decoration: none;
+}
+
+.icon-back {
+    width: 8px;
+    height: 14px;
+    color: var(--yellow);
+}
+
+.back-link:focus-visible {
+    color: var(--text);
+}
+
 h1 {
     display: flex;
     align-items: center;
@@ -536,6 +559,14 @@ footer {
         color: var(--text);
     }
 
+    .back-link:hover {
+        color: var(--text);
+    }
+
+    .back-link:hover .icon-back {
+        transform: translateX(-3px);
+    }
+
     .rhino-link:hover path {
         fill: var(--text);
     }
@@ -619,6 +650,11 @@ footer {
 
 /* Touch: a 40px-tall hit box for the slider and a bigger thumb */
 @media (max-width: 700px), (pointer: coarse) {
+    .back-link {
+        min-height: 40px;
+        margin-bottom: 0.25rem;
+    }
+
     .slider {
         height: 40px;
     }
@@ -632,5 +668,100 @@ footer {
     .slider::-moz-range-thumb {
         width: 26px;
         height: 26px;
+    }
+}
+
+/* ---- ONE SCREEN: on a desktop window the whole lab fits with no scrolling.
+   The page is exactly the window's height and the mazes take what is left, so
+   on a short window they shrink instead of running off the bottom. Spacing
+   scales with the window's height for the same reason. ---- */
+@media (min-width: 901px) and (min-height: 540px) {
+    body {
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        height: 100dvh;
+        padding-top: clamp(1rem, 3.5vh, 2.5rem);
+    }
+
+    .back-link {
+        margin-bottom: clamp(0.4rem, 1.6vh, 1rem);
+    }
+
+    h1 {
+        font-size: clamp(1.9rem, min(5.2vw, 6vh), 4rem);
+    }
+
+    .lede {
+        margin-top: clamp(0.5rem, 1.6vh, 1.1rem);
+    }
+
+    .key-bar {
+        margin: clamp(0.75rem, 2vh, 2.25rem) 0 clamp(0.75rem, 1.8vh, 1.75rem);
+        padding: clamp(0.4rem, 1.2vh, 0.9rem) 0;
+    }
+
+    /* Three across from 901px up. The cards share four rows (header, maze,
+       stats, text), so the three mazes are always the same size however the
+       text wraps, and only the maze row gives up height. The floor keeps the
+       mazes at about 200px on a very short window, which then scrolls a little. */
+    .grid {
+        flex: 0 1 auto;
+        min-height: 25rem;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: auto minmax(0, 1fr) auto auto;
+        gap: 0 clamp(1rem, 2.5vw, 2rem);
+        margin-bottom: clamp(0.75rem, 1.8vh, 3rem);
+    }
+
+    .card {
+        display: grid;
+        grid-row: span 4;
+        grid-template-rows: subgrid;
+        min-height: 0;
+        padding: clamp(0.6rem, 1.6vh, 1rem) 1rem clamp(0.6rem, 1.6vh, 1.1rem);
+    }
+
+    .card:last-child {
+        grid-column: auto;
+        width: auto;
+    }
+
+    .card-header {
+        margin-bottom: clamp(0.5rem, 1.4vh, 0.9rem);
+    }
+
+    /* As tall as the card is wide until the window runs short; the maze is
+       the largest square that fits in it, centred. */
+    .canvas-box {
+        width: 100%;
+        height: 100%;
+        aspect-ratio: 1;
+        min-height: 0;
+        container-type: size;
+    }
+
+    .canvas-wrap {
+        width: min(100cqw, 100cqh);
+        margin: 0 auto;
+    }
+
+    .stats {
+        margin: clamp(0.5rem, 1.6vh, 1rem) 0 clamp(0.5rem, 1.4vh, 0.85rem);
+        padding: clamp(0.4rem, 1.1vh, 0.7rem) 0.8rem;
+    }
+
+    .card-desc {
+        font-size: 0.92rem;
+        line-height: 1.45;
+    }
+
+    /* The fallen blocks rest on the bottom of the window */
+    .stack {
+        margin-top: auto;
+    }
+
+    footer {
+        padding: clamp(0.5rem, 1.6vh, 1rem) 0 clamp(0.6rem, 2.4vh, 1.5rem);
     }
 }

@@ -20,6 +20,10 @@
 
     <header class="masthead">
         <div class="title-block">
+            <a class="back-link" href="https://alextong.me/work" target="_top">
+                <svg class="icon icon-back" viewBox="0 0 4 7" width="8" height="14" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M3 0h1v1h-1zM2 1h2v1h-2zM1 2h3v1h-3zM0 3h4v1h-4zM1 4h3v1h-3zM2 5h2v1h-2zM3 6h1v1h-1z"/></svg>
+                Back
+            </a>
             <h1>
                 <svg class="icon icon-joystick" viewBox="0 0 11 12" width="11" height="12" shape-rendering="crispEdges" aria-hidden="true"><path fill="var(--red)" d="M3 0h4v1h-4zM2 1h1v1h-1zM5 1h3v1h-3zM2 2h1v1h-1zM4 2h4v1h-4zM2 3h6v1h-6zM3 4h4v1h-4z"/><path fill="#fff" d="M3 1h2v1h-2zM3 2h1v1h-1z"/><path fill="var(--steel)" d="M4 5h2v1h-2zM4 6h2v1h-2zM4 7h2v1h-2z"/><path fill="var(--blue)" d="M1 8h9v1h-9zM0 9h2v1h-2zM4 9h7v1h-7zM0 10h2v1h-2zM4 10h7v1h-7zM1 11h9v1h-9z"/><path fill="var(--yellow)" d="M2 9h2v1h-2zM2 10h2v1h-2z"/></svg>
                 <span>Maze Lab</span>
@@ -74,9 +78,11 @@
                 <h2>Depth-first search</h2>
                 <abbr class="card-tag" title="Depth-first search">DFS</abbr>
             </div>
-            <div class="canvas-wrap">
-                <span class="card-flag"><svg class="icon" viewBox="0 0 11 10" width="11" height="10" shape-rendering="crispEdges" aria-hidden="true"><path fill="var(--yellow)" d="M2 0h7v1h-7zM0 1h3v1h-3zM4 1h7v1h-7zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h5v1h-5zM10 2h1v1h-1zM0 3h1v1h-1zM2 3h6v1h-6zM10 3h1v1h-1zM1 4h7v1h-7zM3 5h4v1h-4zM4 6h2v1h-2zM4 7h2v1h-2z"/><path fill="#fff" d="M3 1h1v1h-1zM3 2h1v1h-1z"/><path fill="var(--yellow-dark)" d="M8 3h1v1h-1zM8 4h1v1h-1zM7 5h1v1h-1zM6 6h1v1h-1zM6 7h1v1h-1z"/><path fill="var(--orange)" d="M3 8h5v1h-5zM2 9h7v1h-7z"/></svg>Fastest</span>
-                <canvas id="canvas-dfs" height="559" width="559"></canvas>
+            <div class="canvas-box">
+                <div class="canvas-wrap">
+                    <span class="card-flag"><svg class="icon" viewBox="0 0 11 10" width="11" height="10" shape-rendering="crispEdges" aria-hidden="true"><path fill="var(--yellow)" d="M2 0h7v1h-7zM0 1h3v1h-3zM4 1h7v1h-7zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h5v1h-5zM10 2h1v1h-1zM0 3h1v1h-1zM2 3h6v1h-6zM10 3h1v1h-1zM1 4h7v1h-7zM3 5h4v1h-4zM4 6h2v1h-2zM4 7h2v1h-2z"/><path fill="#fff" d="M3 1h1v1h-1zM3 2h1v1h-1z"/><path fill="var(--yellow-dark)" d="M8 3h1v1h-1zM8 4h1v1h-1zM7 5h1v1h-1zM6 6h1v1h-1zM6 7h1v1h-1z"/><path fill="var(--orange)" d="M3 8h5v1h-5zM2 9h7v1h-7z"/></svg>Fastest</span>
+                    <canvas id="canvas-dfs" height="559" width="559"></canvas>
+                </div>
             </div>
             <dl class="stats" id="stats-dfs">
                 <div class="stat">
@@ -101,9 +107,11 @@
                 <h2>Breadth-first search</h2>
                 <abbr class="card-tag" title="Breadth-first search">BFS</abbr>
             </div>
-            <div class="canvas-wrap">
-                <span class="card-flag"><svg class="icon" viewBox="0 0 11 10" width="11" height="10" shape-rendering="crispEdges" aria-hidden="true"><path fill="var(--yellow)" d="M2 0h7v1h-7zM0 1h3v1h-3zM4 1h7v1h-7zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h5v1h-5zM10 2h1v1h-1zM0 3h1v1h-1zM2 3h6v1h-6zM10 3h1v1h-1zM1 4h7v1h-7zM3 5h4v1h-4zM4 6h2v1h-2zM4 7h2v1h-2z"/><path fill="#fff" d="M3 1h1v1h-1zM3 2h1v1h-1z"/><path fill="var(--yellow-dark)" d="M8 3h1v1h-1zM8 4h1v1h-1zM7 5h1v1h-1zM6 6h1v1h-1zM6 7h1v1h-1z"/><path fill="var(--orange)" d="M3 8h5v1h-5zM2 9h7v1h-7z"/></svg>Fastest</span>
-                <canvas id="canvas-bfs" height="559" width="559"></canvas>
+            <div class="canvas-box">
+                <div class="canvas-wrap">
+                    <span class="card-flag"><svg class="icon" viewBox="0 0 11 10" width="11" height="10" shape-rendering="crispEdges" aria-hidden="true"><path fill="var(--yellow)" d="M2 0h7v1h-7zM0 1h3v1h-3zM4 1h7v1h-7zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h5v1h-5zM10 2h1v1h-1zM0 3h1v1h-1zM2 3h6v1h-6zM10 3h1v1h-1zM1 4h7v1h-7zM3 5h4v1h-4zM4 6h2v1h-2zM4 7h2v1h-2z"/><path fill="#fff" d="M3 1h1v1h-1zM3 2h1v1h-1z"/><path fill="var(--yellow-dark)" d="M8 3h1v1h-1zM8 4h1v1h-1zM7 5h1v1h-1zM6 6h1v1h-1zM6 7h1v1h-1z"/><path fill="var(--orange)" d="M3 8h5v1h-5zM2 9h7v1h-7z"/></svg>Fastest</span>
+                    <canvas id="canvas-bfs" height="559" width="559"></canvas>
+                </div>
             </div>
             <dl class="stats" id="stats-bfs">
                 <div class="stat">
@@ -128,9 +136,11 @@
                 <h2>Bidirectional search</h2>
                 <abbr class="card-tag" title="Bidirectional search">BDS</abbr>
             </div>
-            <div class="canvas-wrap">
-                <span class="card-flag"><svg class="icon" viewBox="0 0 11 10" width="11" height="10" shape-rendering="crispEdges" aria-hidden="true"><path fill="var(--yellow)" d="M2 0h7v1h-7zM0 1h3v1h-3zM4 1h7v1h-7zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h5v1h-5zM10 2h1v1h-1zM0 3h1v1h-1zM2 3h6v1h-6zM10 3h1v1h-1zM1 4h7v1h-7zM3 5h4v1h-4zM4 6h2v1h-2zM4 7h2v1h-2z"/><path fill="#fff" d="M3 1h1v1h-1zM3 2h1v1h-1z"/><path fill="var(--yellow-dark)" d="M8 3h1v1h-1zM8 4h1v1h-1zM7 5h1v1h-1zM6 6h1v1h-1zM6 7h1v1h-1z"/><path fill="var(--orange)" d="M3 8h5v1h-5zM2 9h7v1h-7z"/></svg>Fastest</span>
-                <canvas id="canvas-bds" height="559" width="559"></canvas>
+            <div class="canvas-box">
+                <div class="canvas-wrap">
+                    <span class="card-flag"><svg class="icon" viewBox="0 0 11 10" width="11" height="10" shape-rendering="crispEdges" aria-hidden="true"><path fill="var(--yellow)" d="M2 0h7v1h-7zM0 1h3v1h-3zM4 1h7v1h-7zM0 2h1v1h-1zM2 2h1v1h-1zM4 2h5v1h-5zM10 2h1v1h-1zM0 3h1v1h-1zM2 3h6v1h-6zM10 3h1v1h-1zM1 4h7v1h-7zM3 5h4v1h-4zM4 6h2v1h-2zM4 7h2v1h-2z"/><path fill="#fff" d="M3 1h1v1h-1zM3 2h1v1h-1z"/><path fill="var(--yellow-dark)" d="M8 3h1v1h-1zM8 4h1v1h-1zM7 5h1v1h-1zM6 6h1v1h-1zM6 7h1v1h-1z"/><path fill="var(--orange)" d="M3 8h5v1h-5zM2 9h7v1h-7z"/></svg>Fastest</span>
+                    <canvas id="canvas-bds" height="559" width="559"></canvas>
+                </div>
             </div>
             <dl class="stats" id="stats-bds">
                 <div class="stat">
@@ -163,6 +173,16 @@
 
     <script src="./script.js" defer></script>
     <script>
+        // On alextong.me this page runs in a frame, and the page around it decides
+        // where Back goes: the page the visitor came from, or alextong.me/work. A
+        // click with a modifier key keeps the link's own behaviour (a new tab).
+        document.querySelector('.back-link').addEventListener('click', function (event) {
+          if (window.parent === window || event.button !== 0) return;
+          if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          window.parent.postMessage({ type: 'portfolio-app:back' }, location.origin);
+        });
+
         // Rhino home link: a mouse moving onto it starts the graze <animate> in its path.
         // Touch and reduced motion get the colour change only.
         document.addEventListener('pointerover', function (event) {
