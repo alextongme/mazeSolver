@@ -12,11 +12,13 @@ differently each one explores before it finds the route.
 
 ## What it does
 
-- Builds a new 40 by 40 maze on every load and every click of **Generate Maze**.
+- Builds a new 40 by 40 maze on every load and every click of **Generate maze**.
 - Solves that one maze three ways: depth-first search, breadth-first search and bidirectional breadth-first search.
 - Draws each search as it goes: the cells it explored, then the route it found.
 - Reports three numbers for each search: cells explored, route length and time taken. The fastest search is marked "Fastest".
-- An **Animation Delay** slider (0 to 50 ms a step) slows the drawing down for the next maze, so the order of exploration is easy to follow.
+- An **Animation delay** slider (0 to 50 ms a step) slows the drawing down for the next maze, so the order of exploration is easy to follow.
+- Draws the mazes like an orienteering map: green walls, white paths, yellow for explored ground, and the course
+  printed over it in magenta, with the sport's own symbols for start (a triangle) and finish (a double circle).
 
 ## How it works
 
@@ -70,9 +72,10 @@ in a Node sandbox and need no dependencies. CI runs them on Node 24.
 
 | File | What is in it |
 |---|---|
-| `index.html` | The page: controls, legend and one card per search |
+| `index.html` | The page: controls, map key and one maze per search |
 | `script.js` | The `Maze` class (generation, the three searches, canvas drawing), the drawing queue and the stats |
-| `style.css` | Layout and the palette, which the canvases read too |
+| `style.css` | Layout and the orienteering-map palette, which the canvases read too |
+| `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The tab and home-screen icons |
 | `tests/` | The test suite and the sandbox that loads `script.js` into Node |
 
 ## Built with
@@ -81,7 +84,7 @@ Plain HTML, CSS and JavaScript, drawn on `<canvas>`. No framework, no dependenci
 
 ## Status
 
-Finished and live. First built in February 2021, restyled in December 2026.
+Finished and live. First built in February 2021, redesigned as an orienteering map in December 2026.
 
 ## License
 

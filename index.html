@@ -5,163 +5,161 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta property="og:image" content="https://github.com/alextongme/mazeSolver/blob/master/maze.png?raw=true">
     <title>Maze Lab</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="favicon-32.png" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@100..112.5,300..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-    <header>
-        <div class="header-top">
-            <h1>MAZE<span class="h1-light">LAB</span></h1>
+    <header class="masthead">
+        <div class="title-block">
+            <h1>
+                <span>Maze Lab</span>
+                <svg class="course-mark" viewBox="0 0 132 44" aria-hidden="true">
+                    <path d="M16 9 L28 30 H4 Z" />
+                    <path d="M28 22 H96" />
+                    <circle cx="111" cy="22" r="13" />
+                    <circle cx="111" cy="22" r="7.5" />
+                </svg>
+            </h1>
+            <p class="lede">Three searches race through the same maze. Each one paints the cells it explored, then the route it found.</p>
         </div>
-        <p class="subtitle">Algorithm Pathfinding Visualizer</p>
-    </header>
 
-    <section class="controls">
-        <div class="control-group">
-            <div class="control-head">
-                <label class="control-label" for="myRange">Animation Delay</label>
-                <output class="slider-value" id="speed-display" for="myRange">0ms</output>
-            </div>
-            <div class="slider-row">
-                <span class="slider-bound">0ms</span>
+        <section class="controls" aria-label="Controls">
+            <div class="control-group">
+                <div class="control-head">
+                    <label class="control-label" for="myRange">Animation delay</label>
+                    <output class="slider-value" id="speed-display" for="myRange">0ms</output>
+                </div>
                 <input type="range" min="0" max="50" value="0" class="slider" id="myRange">
-                <span class="slider-bound">50ms</span>
             </div>
-        </div>
-        <div class="control-buttons">
             <button id="refresh">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                     <path d="M13.65 2.35A8 8 0 1 0 16 8h-2a6 6 0 1 1-1.76-4.24L10 6h6V0l-2.35 2.35z" fill="currentColor"/>
                 </svg>
                 <span class="refresh-label">
-                    <span class="label-idle">Generate Maze</span>
+                    <span class="label-idle">Generate maze</span>
                     <span class="label-busy">Solving…</span>
                 </span>
             </button>
-        </div>
-    </section>
+        </section>
+    </header>
 
-    <p class="result-line" aria-live="polite" aria-atomic="true">
-        <span class="result-label">Fastest</span>
-        <span class="result-value" id="result-value"></span>
-    </p>
-
-    <div class="legend">
-        <div class="legend-group">
-            <div class="legend-item">
-                <span class="legend-swatch legend-start"></span>
-                <span>Start</span>
-            </div>
-            <div class="legend-item">
-                <span class="legend-swatch legend-end"></span>
-                <span>End</span>
-            </div>
-            <div class="legend-item">
+    <div class="key-bar">
+        <ul class="legend" aria-label="Map key">
+            <li class="legend-item">
+                <svg class="legend-symbol" viewBox="0 0 20 20" aria-hidden="true"><path class="sym-line" d="M10 3.5 L17 15.5 H3 Z" /></svg>
+                Start
+            </li>
+            <li class="legend-item">
+                <svg class="legend-symbol" viewBox="0 0 20 20" aria-hidden="true"><circle class="sym-line" cx="10" cy="10" r="7.5" /><circle class="sym-line" cx="10" cy="10" r="3.75" /></svg>
+                Finish
+            </li>
+            <li class="legend-item">
+                <span class="legend-swatch legend-wall"></span>
+                Wall
+            </li>
+            <li class="legend-item">
                 <span class="legend-swatch legend-corridor"></span>
-                <span>Maze Path</span>
-            </div>
-        </div>
-        <div class="legend-group">
-            <div class="legend-item">
+                Path
+            </li>
+            <li class="legend-item">
                 <span class="legend-swatch legend-explored"></span>
-                <span>Explored</span>
-            </div>
-            <div class="legend-item">
+                Explored
+            </li>
+            <li class="legend-item">
                 <span class="legend-swatch legend-route"></span>
-                <span>Solution</span>
-            </div>
-        </div>
+                Route
+            </li>
+        </ul>
+
+        <p class="result-line" aria-live="polite" aria-atomic="true">
+            <span class="result-label">Fastest:</span>
+            <span class="result-value" id="result-value"></span>
+        </p>
     </div>
 
     <main class="grid">
         <article class="card" data-algo="dfs">
             <div class="card-header">
-                <div class="card-badge">01</div>
-                <div>
-                    <h2>Depth First Search</h2>
-                    <span class="card-tag">DFS</span>
-                </div>
+                <h2>Depth-first search</h2>
+                <abbr class="card-tag" title="Depth-first search">DFS</abbr>
                 <span class="card-flag">Fastest</span>
             </div>
             <div class="canvas-wrap">
                 <canvas id="canvas-dfs" height="559" width="559"></canvas>
             </div>
-            <div class="stats" id="stats-dfs">
+            <dl class="stats" id="stats-dfs">
                 <div class="stat">
-                    <span class="stat-label">Explored</span>
-                    <span class="stat-value" id="explored-dfs">--</span>
+                    <dt class="stat-label">Cells explored</dt>
+                    <dd class="stat-value" id="explored-dfs">--</dd>
                 </div>
                 <div class="stat">
-                    <span class="stat-label">Path</span>
-                    <span class="stat-value" id="path-dfs">--</span>
+                    <dt class="stat-label">Route steps</dt>
+                    <dd class="stat-value" id="path-dfs">--</dd>
                 </div>
                 <div class="stat">
-                    <span class="stat-label">Time</span>
-                    <span class="stat-value" id="time-dfs">--</span>
+                    <dt class="stat-label">Solve time</dt>
+                    <dd class="stat-value" id="time-dfs">--</dd>
                 </div>
-            </div>
-            <p class="card-desc">Explores as deep as possible along each branch before backtracking. Trades optimality for memory efficiency.</p>
+            </dl>
+            <p class="card-desc">Follows one corridor as far as it goes, then backs up to the last junction and tries the next. Quick on a lucky first turn, slow on an unlucky one.</p>
         </article>
 
         <article class="card" data-algo="bfs">
             <div class="card-header">
-                <div class="card-badge">02</div>
-                <div>
-                    <h2>Breadth First Search</h2>
-                    <span class="card-tag">BFS</span>
-                </div>
+                <h2>Breadth-first search</h2>
+                <abbr class="card-tag" title="Breadth-first search">BFS</abbr>
                 <span class="card-flag">Fastest</span>
             </div>
             <div class="canvas-wrap">
                 <canvas id="canvas-bfs" height="559" width="559"></canvas>
             </div>
-            <div class="stats" id="stats-bfs">
+            <dl class="stats" id="stats-bfs">
                 <div class="stat">
-                    <span class="stat-label">Explored</span>
-                    <span class="stat-value" id="explored-bfs">--</span>
+                    <dt class="stat-label">Cells explored</dt>
+                    <dd class="stat-value" id="explored-bfs">--</dd>
                 </div>
                 <div class="stat">
-                    <span class="stat-label">Path</span>
-                    <span class="stat-value" id="path-bfs">--</span>
+                    <dt class="stat-label">Route steps</dt>
+                    <dd class="stat-value" id="path-bfs">--</dd>
                 </div>
                 <div class="stat">
-                    <span class="stat-label">Time</span>
-                    <span class="stat-value" id="time-bfs">--</span>
+                    <dt class="stat-label">Solve time</dt>
+                    <dd class="stat-value" id="time-bfs">--</dd>
                 </div>
-            </div>
-            <p class="card-desc">Explores all neighbors at the current depth before moving deeper. Guarantees the shortest path.</p>
+            </dl>
+            <p class="card-desc">Spreads out one step at a time in every direction at once. The first time it reaches the finish, it has found the shortest route.</p>
         </article>
 
         <article class="card" data-algo="bds">
             <div class="card-header">
-                <div class="card-badge">03</div>
-                <div>
-                    <h2>Bidirectional BFS</h2>
-                    <span class="card-tag">BDS</span>
-                </div>
+                <h2>Bidirectional search</h2>
+                <abbr class="card-tag" title="Bidirectional search">BDS</abbr>
                 <span class="card-flag">Fastest</span>
             </div>
             <div class="canvas-wrap">
                 <canvas id="canvas-bds" height="559" width="559"></canvas>
             </div>
-            <div class="stats" id="stats-bds">
+            <dl class="stats" id="stats-bds">
                 <div class="stat">
-                    <span class="stat-label">Explored</span>
-                    <span class="stat-value" id="explored-bds">--</span>
+                    <dt class="stat-label">Cells explored</dt>
+                    <dd class="stat-value" id="explored-bds">--</dd>
                 </div>
                 <div class="stat">
-                    <span class="stat-label">Path</span>
-                    <span class="stat-value" id="path-bds">--</span>
+                    <dt class="stat-label">Route steps</dt>
+                    <dd class="stat-value" id="path-bds">--</dd>
                 </div>
                 <div class="stat">
-                    <span class="stat-label">Time</span>
-                    <span class="stat-value" id="time-bds">--</span>
+                    <dt class="stat-label">Solve time</dt>
+                    <dd class="stat-value" id="time-bds">--</dd>
                 </div>
-            </div>
-            <p class="card-desc">Two simultaneous searches from start and end, meeting in the middle. Dramatically reduces search space.</p>
+            </dl>
+            <p class="card-desc">Runs two breadth-first searches at the same time, one from the start and one from the finish, and stops where they meet.</p>
         </article>
     </main>
 

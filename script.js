@@ -53,9 +53,9 @@ const cssColor = (name, fallback) => {
 };
 const COLORS = {
     corridor: cssColor('--maze-corridor', '#ffffff'),
-    explored: cssColor('--maze-explored', '#a8c0ea'),
-    route: cssColor('--maze-route', '#ef5b2a'),
-    marker: cssColor('--maze-marker', '#1c1c1a'),
+    explored: cssColor('--maze-explored', '#ffbf3c'),
+    route: cssColor('--maze-route', '#b1179b'),
+    marker: cssColor('--maze-marker', '#b1179b'),
 };
 const OPPOSITE_DIRECTION = {
     left: 'right',
@@ -132,23 +132,28 @@ class Maze {
         this.drawMarkers();
     }
 
-    // Start is a circle and end is a diamond, both in the marker colour: the shape
-    // tells them apart, not the colour. Each sits on a halo in the corridor colour
-    // so it stays readable over the explored cells and the route. Markers are
-    // larger than a cell, so they are drawn again after every step that could
-    // paint over them.
+    // Orienteering-map markers: start is a hollow triangle and finish is a double
+    // circle, both in the marker colour, so the shape tells them apart. Each is
+    // built from filled shapes (marker, then corridor colour inside) and sits on
+    // a corridor-coloured halo so it stays readable over the explored cells and
+    // the route. Markers are larger than a cell, so they are drawn again after
+    // every step that could paint over them.
     drawMarkers() {
         const [sr, sc] = this.start;
         const sx = POSITION_SIZE * sc * 2 + POSITION_SIZE / 2;
         const sy = POSITION_SIZE * sr * 2 + POSITION_SIZE / 2;
-        this.fillCircle(sx, sy, POSITION_SIZE * 1.15, COLORS.corridor);
-        this.fillCircle(sx, sy, POSITION_SIZE * 0.85, COLORS.marker);
+        this.fillTriangle(sx, sy, POSITION_SIZE * 1.95, COLORS.corridor);
+        this.fillTriangle(sx, sy, POSITION_SIZE * 1.55, COLORS.marker);
+        this.fillTriangle(sx, sy, POSITION_SIZE * 0.9, COLORS.corridor);
 
         const [er, ec] = this.end;
         const ex = POSITION_SIZE * ec * 2 + POSITION_SIZE / 2;
         const ey = POSITION_SIZE * er * 2 + POSITION_SIZE / 2;
-        this.fillDiamond(ex, ey, POSITION_SIZE * 1.45, COLORS.corridor);
-        this.fillDiamond(ex, ey, POSITION_SIZE * 1.05, COLORS.marker);
+        this.fillCircle(ex, ey, POSITION_SIZE * 1.55, COLORS.corridor);
+        this.fillCircle(ex, ey, POSITION_SIZE * 1.35, COLORS.marker);
+        this.fillCircle(ex, ey, POSITION_SIZE * 1.05, COLORS.corridor);
+        this.fillCircle(ex, ey, POSITION_SIZE * 0.75, COLORS.marker);
+        this.fillCircle(ex, ey, POSITION_SIZE * 0.45, COLORS.corridor);
     }
 
     fillCircle(x, y, r, color) {
@@ -158,13 +163,14 @@ class Maze {
         this.ctx.fill();
     }
 
-    fillDiamond(x, y, d, color) {
+    // Equilateral, pointing up, centred on (x, y); r is the distance to each corner.
+    fillTriangle(x, y, r, color) {
+        const half = r * Math.sqrt(3) / 2;
         this.ctx.fillStyle = color;
         this.ctx.beginPath();
-        this.ctx.moveTo(x, y - d);
-        this.ctx.lineTo(x + d, y);
-        this.ctx.lineTo(x, y + d);
-        this.ctx.lineTo(x - d, y);
+        this.ctx.moveTo(x, y - r);
+        this.ctx.lineTo(x + half, y + r / 2);
+        this.ctx.lineTo(x - half, y + r / 2);
         this.ctx.closePath();
         this.ctx.fill();
     }
@@ -504,7 +510,7 @@ function highlightWinner(times) {
     if (winnerPrefix) {
         document.querySelector('.card[data-algo="' + winnerPrefix + '"]').classList.add('winner');
         const name = document.querySelector('.card[data-algo="' + winnerPrefix + '"] h2').textContent;
-        resultValue.textContent = name + ' · ' + minTime.toFixed(2) + 'ms';
+        resultValue.textContent = name + ' in ' + minTime.toFixed(2) + 'ms';
     }
 }
 
