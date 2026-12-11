@@ -483,16 +483,11 @@ h2 {
 
 footer {
     display: flex;
+    justify-content: flex-end;
     align-items: center;
     gap: 1.25rem;
     padding: 1rem 0 1.5rem;
     border-top: 4px solid var(--steel);
-}
-
-.footer-link {
-    font-size: 0.95rem;
-    color: var(--dim);
-    text-decoration: none;
 }
 
 .footer-icons {
@@ -512,7 +507,13 @@ footer {
     height: 16px;
 }
 
-.footer-link:focus-visible,
+/* The rhino's square frame has room around it, so it is drawn larger to
+   read at the same weight as the icons beside it. */
+.footer-icon.rhino-link svg {
+    width: 20px;
+    height: 20px;
+}
+
 .footer-icon:focus-visible {
     color: var(--text);
 }
@@ -520,9 +521,8 @@ footer {
 /* Rhino home link: on hover it changes colour and grazes (the head dips,
    chews twice and comes back up, the same move as on alextong.me). The graze
    is the <animate> inside the path, started from JS on mouse hover only and
-   skipped for reduced motion. The colour also shows on keyboard focus. The
-   CSS fill overrides the path's own fill attribute, so it matches this page. */
-.rhino-link path { fill: var(--dim); }
+   skipped for reduced motion. The colour also shows on keyboard focus. At
+   rest the rhino keeps its own brand orange, as in every portfolio footer. */
 .rhino-link:focus-visible path { fill: var(--text); }
 
 /* Hover styles only where there is a mouse; each repeats a :focus-visible style above */
@@ -531,7 +531,6 @@ footer {
         filter: brightness(1.08);
     }
 
-    .footer-link:hover,
     .footer-icon:hover {
         color: var(--text);
     }
