@@ -6,7 +6,7 @@
 Three search algorithms race through the same randomly generated maze, side by side, so you can see how
 differently each one explores before it finds the route.
 
-**Live demo: https://alextongme.github.io/mazeSolver/**
+**Live demo: [alextong.me/maze](https://alextong.me/maze?utm_source=github&utm_medium=bio&utm_campaign=evergreen&utm_content=footer)**
 
 ![Maze Lab: depth-first, breadth-first and bidirectional search racing through the same maze](./docs/maze.gif)
 
@@ -15,8 +15,10 @@ differently each one explores before it finds the route.
 - Builds a new 40 by 40 maze on every load and every click of **Generate maze**.
 - Solves that one maze three ways: depth-first search, breadth-first search and bidirectional breadth-first search.
 - Draws each search as it goes: the cells it explored, then the route it found.
-- Reports three numbers for each search: cells explored, route length and time taken. The fastest search is marked "Fastest".
+- Reports three numbers for each search: cells explored, route length and time taken. The fastest search is marked
+  "Fastest", and searches whose times read the same share the mark as a tie.
 - An **Animation delay** slider (0 to 50 ms a step) slows the drawing down for the next maze, so the order of exploration is easy to follow.
+- With reduced motion switched on in the system settings, each maze appears in its final state at once.
 - Looks like an 8-bit falling-block arcade game: bevelled blocks on a black screen, pixel type, and pixel icons. Each
   search lights up the cells it explores in its own block colour (cyan for depth-first, purple for breadth-first, green
   for bidirectional), the route is yellow, and the start and finish are a white play button and star.
@@ -44,11 +46,18 @@ all three searches end on the same route, and what differs is how much of the ma
 | Breadth-first | Visits every cell one step away, then two steps, then three | A steady flood outward from the start |
 | Bidirectional breadth-first | Runs two breadth-first searches, one from each end, until they meet | Two smaller floods in place of one large one |
 
-### Timing and drawing are separate
+### Timing
 
-Each search runs to completion first and is timed with `performance.now()`. As it runs it pushes one drawing step
-per explored cell onto its own queue, and a timer plays that queue back onto the canvas. The time on each card is
-the search itself, with no drawing in it, so the animation delay never changes the result.
+Each search runs once to completion and pushes one drawing step per explored cell onto its own queue. A timer plays
+that queue back onto the canvas, so the animation delay never changes the result.
+
+The time on each card comes from separate runs with drawing switched off. One timed run is not enough: a search on
+this maze takes about a millisecond or less, and some browsers round `performance.now()` to a whole millisecond, so
+a single run would often read 0.00ms. Instead each search is timed in five batches. A batch repeats the search until
+at least 4 ms have passed and divides by the number of runs, and the card shows the median batch.
+
+The cards show times to a hundredth of a millisecond. When two or three read the same, they share the "Fastest" mark
+and the result line calls it a tie.
 
 ## Run it locally
 
@@ -65,8 +74,10 @@ open mazeSolver/index.html
 node --test tests/*.test.js
 ```
 
-The tests cover the maze generator (every cell connected, no loops) and the three searches (correct route on known
-mazes, shortest route for breadth-first search, no route when the end is walled off). They load `script.js` unchanged
+The tests cover the maze generator (every cell connected, no loops), the three searches (correct route on known
+mazes, shortest route for breadth-first search, no route when the end is walled off) the timing (median of
+repeated runs with drawing off, ties shown as ties) and the drawing queue (a new maze stops the last one's drawing,
+even before its first step). They load `script.js` unchanged
 in a Node sandbox and need no dependencies. CI runs them on Node 24.
 
 ## Project layout
@@ -81,7 +92,7 @@ in a Node sandbox and need no dependencies. CI runs them on Node 24.
 
 ## Built with
 
-Plain HTML, CSS and JavaScript, drawn on `<canvas>`. No framework, no dependencies, no bundler. Hosted on GitHub Pages.
+Plain HTML, CSS and JavaScript, drawn on `<canvas>`. No framework, no dependencies, no bundler. Hosted on Vercel and shown inside alextong.me at the live demo link above.
 
 ## Status
 

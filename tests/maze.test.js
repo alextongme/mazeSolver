@@ -177,6 +177,15 @@ describe('maze generation', () => {
         }
     });
 
+    test('never puts the start and the end on the same cell', () => {
+        // On a 2x2 grid a random end lands on the start one time in four, so
+        // 200 mazes would all but certainly catch it.
+        for (let run = 0; run < 200; run++) {
+            const maze = new Maze(2, null, noop);
+            assert.notDeepEqual(plain(maze.end), plain(maze.start));
+        }
+    });
+
     test('finishes on a 1x1 grid without opening anything', () => {
         const maze = generateMaze(1);
         assert.equal(countOpenFlags(maze), 0);
@@ -351,6 +360,88 @@ describe('animation queue', () => {
         assert.equal(drained, 1);
         assert.ok(page.cleared.includes(intervalId));
     });
+
+    test('cancel stops the timer before its first tick and drops what was queued', () => {
+        const calls = [];
+        let drained = 0;
+        const delayedExec = makeDelayedExec(5);
+        const intervalId = page.intervals.length;
+        const { fn: tick } = page.intervals.at(-1);
+        delayedExec.onDrain(() => drained++);
+        delayedExec(() => calls.push('step'));
+
+        delayedExec.cancel();
+        assert.ok(page.cleared.includes(intervalId));
+
+        // A tick that was already due draws nothing and reports nothing
+        tick();
+        tick();
+        assert.deepEqual(calls, []);
+        assert.equal(drained, 0);
+    });
+});
+
+describe('timing', () => {
+    test('median takes the middle value, or the mean of the middle two', () => {
+        assert.equal(page.median([3, 1, 2]), 2);
+        assert.equal(page.median([4, 1, 3, 2]), 2.5);
+        assert.equal(page.median([7]), 7);
+    });
+
+    test('times a search with drawing switched off', () => {
+        let drawn = 0;
+        const maze = deadEndMaze();
+        maze.delayedExec = () => drawn++;
+
+        const time = page.timeSearch(maze, 'breadthFirstSearch');
+
+        assert.ok(time > 0 && Number.isFinite(time));
+        assert.equal(drawn, 0);
+        assert.equal(maze.nodesExplored, 0);
+    });
+
+    test('still measures a search far shorter than the clock rounds to', () => {
+        // A clock that rounds down to whole milliseconds, as some browsers do.
+        // One timed run of a 3x3 search would read 0ms on it.
+        const coarse = loadScript({ now: () => Math.floor(performance.now()) });
+        const maze = new coarse.Maze(3, null, noop);
+        maze.generate();
+        assert.ok(coarse.timeSearch(maze, 'depthFirstSearch') > 0);
+    });
+
+    test('fastest compares times as the cards show them, so equal cards tie', () => {
+        assert.deepEqual(plain(page.fastest({ dfs: 0.5, bfs: 0.2, bds: 0.3 })), ['bfs']);
+        // 0.121 and 0.124 both read 0.12ms
+        assert.deepEqual(plain(page.fastest({ dfs: 0.121, bfs: 0.124, bds: 0.3 })), ['dfs', 'bfs']);
+        // A tie no longer goes to whichever search is listed first
+        assert.deepEqual(plain(page.fastest({ dfs: 0.3, bfs: 0.1, bds: 0.1 })), ['bfs', 'bds']);
+        // 0.124 reads 0.12ms and 0.126 reads 0.13ms
+        assert.deepEqual(plain(page.fastest({ dfs: 0.124, bfs: 0.126, bds: 0.3 })), ['dfs']);
+    });
+
+    test('the result line names one winner, or every search in a tie', () => {
+        const fresh = loadScript();
+        const card = (algo) => fresh.element('.card[data-algo="' + algo + '"]');
+        const names = { dfs: 'Depth-first search', bfs: 'Breadth-first search', bds: 'Bidirectional search' };
+        for (const algo of ['dfs', 'bfs', 'bds']) {
+            fresh.element('.card[data-algo="' + algo + '"] h2').textContent = names[algo];
+            fresh.element('.card[data-algo="' + algo + '"] .card-tag').textContent = algo.toUpperCase();
+        }
+        const result = () => fresh.element('result-value').textContent;
+
+        fresh.highlightWinner({ dfs: 0.5, bfs: 0.2, bds: 0.3 });
+        assert.equal(result(), 'Breadth-first search in 0.20ms');
+
+        for (const algo of ['dfs', 'bfs', 'bds']) card(algo).classList.remove('winner');
+        fresh.highlightWinner({ dfs: 0.121, bfs: 0.124, bds: 0.5 });
+        assert.equal(result(), 'DFS and BFS, tied at 0.12ms');
+        assert.ok(card('dfs').classList.contains('winner'));
+        assert.ok(card('bfs').classList.contains('winner'));
+        assert.ok(!card('bds').classList.contains('winner'));
+
+        fresh.highlightWinner({ dfs: 0.1, bfs: 0.1, bds: 0.1 });
+        assert.equal(result(), 'DFS, BFS and BDS, tied at 0.10ms');
+    });
 });
 
 describe('page script', () => {
@@ -373,5 +464,54 @@ describe('page script', () => {
         checkStats();
         fresh.elements.get('refresh').onclick();
         checkStats();
+    });
+
+    test('with reduced motion, each maze is drawn in its final state at once', () => {
+        const busy = (page) => page.element('refresh').classList.contains('busy');
+        const tickAll = (page) => page.intervals.forEach(({ fn }) => fn());
+
+        // Animated: after one tick each, the three mazes are still drawing
+        const animated = loadScript({ matchMedia: () => ({ matches: false }) });
+        tickAll(animated);
+        assert.ok(busy(animated));
+
+        // Reduced motion: every step is drawn already, so one tick reports the result
+        const still = loadScript({ matchMedia: (query) => ({ matches: query === '(prefers-reduced-motion: reduce)' }) });
+        tickAll(still);
+        assert.ok(!busy(still));
+        assert.notEqual(still.element('result-value').textContent, '');
+    });
+
+    test('a second Generate before the first maze draws a step stops the first maze', () => {
+        const fresh = loadScript();
+        const result = () => fresh.element('result-value').textContent;
+        const busy = () => fresh.element('refresh').classList.contains('busy');
+        // Interval ids are 1-based positions in fresh.intervals
+        const tickRun = (firstId) => {
+            for (let id = firstId; id < firstId + 3; id++) {
+                if (!fresh.cleared.includes(id)) fresh.intervals[id - 1].fn();
+            }
+        };
+
+        // The maze drawn on load has three drawing queues (ids 1 to 3), none ticked yet
+        assert.equal(fresh.intervals.length, 3);
+        fresh.elements.get('refresh').onclick();
+        assert.equal(fresh.intervals.length, 6);
+        for (const id of [1, 2, 3]) assert.ok(fresh.cleared.includes(id), `queue ${id} still running`);
+
+        // A tick of the first maze that was already due changes nothing
+        for (const { fn } of fresh.intervals.slice(0, 3)) fn();
+        assert.equal(result(), '');
+        assert.ok(busy());
+
+        // The second maze (ids 4 to 6) draws to the end and reports the winner
+        for (let ticks = 0; busy() && ticks < 20000; ticks++) tickRun(4);
+        assert.ok(!busy());
+        assert.notEqual(result(), '');
+
+        // The next Generate clears one timer per queue, not one per step drawn
+        const clearedBefore = fresh.cleared.length;
+        fresh.elements.get('refresh').onclick();
+        assert.equal(fresh.cleared.length - clearedBefore, 3);
     });
 });
