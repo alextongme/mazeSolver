@@ -177,6 +177,15 @@ describe('maze generation', () => {
         }
     });
 
+    test('never puts the start and the end on the same cell', () => {
+        // On a 2x2 grid a random end lands on the start one time in four, so
+        // 200 mazes would all but certainly catch it.
+        for (let run = 0; run < 200; run++) {
+            const maze = new Maze(2, null, noop);
+            assert.notDeepEqual(plain(maze.end), plain(maze.start));
+        }
+    });
+
     test('finishes on a 1x1 grid without opening anything', () => {
         const maze = generateMaze(1);
         assert.equal(countOpenFlags(maze), 0);

@@ -112,6 +112,10 @@ class Maze {
         this.grid = this.initializeGrid(size);
         this.start = [getRandomIndex(this.grid[0]), getRandomIndex(this.grid[0])];
         this.end = [getRandomIndex(this.grid[0]), getRandomIndex(this.grid[0])];
+        // The end is never the start cell, except on a 1x1 grid, which has no other
+        while (size > 1 && this.end[0] === this.start[0] && this.end[1] === this.start[1]) {
+            this.end = [getRandomIndex(this.grid[0]), getRandomIndex(this.grid[0])];
+        }
         this.size = size;
         this.nodesExplored = 0;
         this.exploredColor = COLORS.explored.dfs;
