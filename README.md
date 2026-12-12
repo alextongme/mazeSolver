@@ -74,8 +74,9 @@ node --test tests/*.test.js
 ```
 
 The tests cover the maze generator (every cell connected, no loops), the three searches (correct route on known
-mazes, shortest route for breadth-first search, no route when the end is walled off) and the timing (median of
-repeated runs with drawing off, ties shown as ties). They load `script.js` unchanged
+mazes, shortest route for breadth-first search, no route when the end is walled off) the timing (median of
+repeated runs with drawing off, ties shown as ties) and the drawing queue (a new maze stops the last one's drawing,
+even before its first step). They load `script.js` unchanged
 in a Node sandbox and need no dependencies. CI runs them on Node 24.
 
 ## Project layout

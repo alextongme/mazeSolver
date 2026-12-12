@@ -10,8 +10,8 @@ let ctxDFS = canvasDFS.getContext('2d');
 let ctxBFS = canvasBFS.getContext('2d');
 let ctxBDS = canvasBDS.getContext('2d');
 
-const globalQueue = [];
-
+// A drawing queue: a timer plays it back one step per tick. cancel() stops it
+// for good, even before its first tick, and drops what it had not drawn.
 const makeDelayedExec = (time) => {
     const queue = [];
     let onDrain = null;
@@ -26,12 +26,17 @@ const makeDelayedExec = (time) => {
         if (queue.length) {
             const fn = queue.shift();
             fn();
-            globalQueue.push(intervalId);
         } else {
             clearInterval(intervalId);
             if (onDrain) onDrain();
         }
     }, time);
+
+    delayedPrint.cancel = () => {
+        clearInterval(intervalId);
+        queue.length = 0;
+        onDrain = null;
+    };
 
     return delayedPrint;
 };
@@ -553,10 +558,10 @@ function highlightWinner(times) {
 }
 
 function runMaze() {
-    for (let i = 0; i < globalQueue.length; i++) {
-        clearInterval(globalQueue[i]);
+    // Stop the last maze's drawing, whether or not it has drawn anything yet
+    for (const delayedExec of [delayedExecDfs, delayedExecBfs, delayedExecBds]) {
+        if (delayedExec) delayedExec.cancel();
     }
-    globalQueue.length = 0;
 
     ctxDFS.clearRect(0, 0, canvasDFS.width, canvasDFS.height);
     ctxBFS.clearRect(0, 0, canvasBFS.width, canvasBFS.height);

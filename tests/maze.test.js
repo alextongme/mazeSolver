@@ -360,6 +360,25 @@ describe('animation queue', () => {
         assert.equal(drained, 1);
         assert.ok(page.cleared.includes(intervalId));
     });
+
+    test('cancel stops the timer before its first tick and drops what was queued', () => {
+        const calls = [];
+        let drained = 0;
+        const delayedExec = makeDelayedExec(5);
+        const intervalId = page.intervals.length;
+        const { fn: tick } = page.intervals.at(-1);
+        delayedExec.onDrain(() => drained++);
+        delayedExec(() => calls.push('step'));
+
+        delayedExec.cancel();
+        assert.ok(page.cleared.includes(intervalId));
+
+        // A tick that was already due draws nothing and reports nothing
+        tick();
+        tick();
+        assert.deepEqual(calls, []);
+        assert.equal(drained, 0);
+    });
 });
 
 describe('timing', () => {
@@ -445,5 +464,38 @@ describe('page script', () => {
         checkStats();
         fresh.elements.get('refresh').onclick();
         checkStats();
+    });
+
+    test('a second Generate before the first maze draws a step stops the first maze', () => {
+        const fresh = loadScript();
+        const result = () => fresh.element('result-value').textContent;
+        const busy = () => fresh.element('refresh').classList.contains('busy');
+        // Interval ids are 1-based positions in fresh.intervals
+        const tickRun = (firstId) => {
+            for (let id = firstId; id < firstId + 3; id++) {
+                if (!fresh.cleared.includes(id)) fresh.intervals[id - 1].fn();
+            }
+        };
+
+        // The maze drawn on load has three drawing queues (ids 1 to 3), none ticked yet
+        assert.equal(fresh.intervals.length, 3);
+        fresh.elements.get('refresh').onclick();
+        assert.equal(fresh.intervals.length, 6);
+        for (const id of [1, 2, 3]) assert.ok(fresh.cleared.includes(id), `queue ${id} still running`);
+
+        // A tick of the first maze that was already due changes nothing
+        for (const { fn } of fresh.intervals.slice(0, 3)) fn();
+        assert.equal(result(), '');
+        assert.ok(busy());
+
+        // The second maze (ids 4 to 6) draws to the end and reports the winner
+        for (let ticks = 0; busy() && ticks < 20000; ticks++) tickRun(4);
+        assert.ok(!busy());
+        assert.notEqual(result(), '');
+
+        // The next Generate clears one timer per queue, not one per step drawn
+        const clearedBefore = fresh.cleared.length;
+        fresh.elements.get('refresh').onclick();
+        assert.equal(fresh.cleared.length - clearedBefore, 3);
     });
 });
