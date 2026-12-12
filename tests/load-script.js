@@ -46,6 +46,7 @@ function makeElement() {
 }
 
 // options.now replaces performance.now, to stand in for a coarser clock.
+// options.matchMedia, if given, stands in for window.matchMedia.
 function loadScript(options = {}) {
     const elements = new Map(); // id or selector -> fake element
     const intervals = []; // every setInterval call, so tests can tick by hand
@@ -67,6 +68,8 @@ function loadScript(options = {}) {
             cleared.push(id);
         },
     });
+
+    if (options.matchMedia) context.matchMedia = options.matchMedia;
 
     vm.runInContext(SOURCE, context, { filename: SCRIPT_PATH });
 

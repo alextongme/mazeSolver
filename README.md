@@ -18,6 +18,7 @@ differently each one explores before it finds the route.
 - Reports three numbers for each search: cells explored, route length and time taken. The fastest search is marked
   "Fastest", and searches whose times read the same share the mark as a tie.
 - An **Animation delay** slider (0 to 50 ms a step) slows the drawing down for the next maze, so the order of exploration is easy to follow.
+- With reduced motion switched on in the system settings, each maze appears in its final state at once.
 - Looks like an 8-bit falling-block arcade game: bevelled blocks on a black screen, pixel type, and pixel icons. Each
   search lights up the cells it explores in its own block colour (cyan for depth-first, purple for breadth-first, green
   for bidirectional), the route is yellow, and the start and finish are a white play button and star.

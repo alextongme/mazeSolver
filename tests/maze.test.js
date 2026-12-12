@@ -466,6 +466,22 @@ describe('page script', () => {
         checkStats();
     });
 
+    test('with reduced motion, each maze is drawn in its final state at once', () => {
+        const busy = (page) => page.element('refresh').classList.contains('busy');
+        const tickAll = (page) => page.intervals.forEach(({ fn }) => fn());
+
+        // Animated: after one tick each, the three mazes are still drawing
+        const animated = loadScript({ matchMedia: () => ({ matches: false }) });
+        tickAll(animated);
+        assert.ok(busy(animated));
+
+        // Reduced motion: every step is drawn already, so one tick reports the result
+        const still = loadScript({ matchMedia: (query) => ({ matches: query === '(prefers-reduced-motion: reduce)' }) });
+        tickAll(still);
+        assert.ok(!busy(still));
+        assert.notEqual(still.element('result-value').textContent, '');
+    });
+
     test('a second Generate before the first maze draws a step stops the first maze', () => {
         const fresh = loadScript();
         const result = () => fresh.element('result-value').textContent;

@@ -32,6 +32,14 @@ const makeDelayedExec = (time) => {
         }
     }, time);
 
+    // Draws every queued step at once, for reduced motion
+    delayedPrint.flush = () => {
+        while (queue.length) {
+            const fn = queue.shift();
+            fn();
+        }
+    };
+
     delayedPrint.cancel = () => {
         clearInterval(intervalId);
         queue.length = 0;
@@ -609,6 +617,13 @@ function runMaze() {
     mazeDFS.paintCorrectPath(dfsPath, COLORS.route);
     mazeBFS.paintCorrectPath(bfsPath, COLORS.route);
     mazeBDS.paintCorrectPath(bdsPath, COLORS.route);
+
+    // With reduced motion each maze appears in its final state at once
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        delayedExecDfs.flush();
+        delayedExecBfs.flush();
+        delayedExecBds.flush();
+    }
 
     // Highlight winner after all animation queues drain
     let drained = 0;
