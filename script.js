@@ -493,19 +493,62 @@ function updateStats(maze, path, solveTime, prefix) {
     document.querySelector('.card[data-algo="' + prefix + '"]').classList.remove('winner');
 }
 
-function highlightWinner(times) {
-    let minTime = Infinity;
-    let winnerPrefix = null;
-    for (const [prefix, time] of Object.entries(times)) {
-        if (time < minTime) {
-            minTime = time;
-            winnerPrefix = prefix;
+// Timing. One timed run is not enough: a search takes about a millisecond
+// or less, and some browsers round performance.now() to a whole one. So
+// each search is timed with drawing switched off, in TIMING_BATCHES batches.
+// A batch repeats the search until at least BATCH_MS have passed and divides
+// by the number of runs; the time reported is the median batch.
+const TIMING_BATCHES = 5;
+const BATCH_MS = 4;
+
+function median(values) {
+    const sorted = [...values].sort((a, b) => a - b);
+    const middle = Math.floor(sorted.length / 2);
+    if (sorted.length % 2 === 1) return sorted[middle];
+    return (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function timeSearch(maze, searchName) {
+    // A copy of the maze whose drawing queue throws every step away
+    const quiet = Maze.clone(maze, null, () => {});
+    const perRun = [];
+    for (let batch = 0; batch < TIMING_BATCHES; batch++) {
+        const t0 = performance.now();
+        let runs = 0;
+        let elapsed = 0;
+        while (elapsed < BATCH_MS) {
+            quiet[searchName]();
+            runs++;
+            elapsed = performance.now() - t0;
         }
+        perRun.push(elapsed / runs);
     }
-    if (winnerPrefix) {
-        document.querySelector('.card[data-algo="' + winnerPrefix + '"]').classList.add('winner');
-        const name = document.querySelector('.card[data-algo="' + winnerPrefix + '"] h2').textContent;
-        resultValue.textContent = name + ' in ' + minTime.toFixed(2) + 'ms';
+    return median(perRun);
+}
+
+// The searches with the lowest time as the cards show it, to two decimal
+// places. Two cards that read the same are a tie, so both are listed.
+function fastest(times) {
+    let best = Infinity;
+    for (const time of Object.values(times)) {
+        best = Math.min(best, Number(time.toFixed(2)));
+    }
+    return Object.keys(times).filter((prefix) => Number(times[prefix].toFixed(2)) === best);
+}
+
+function highlightWinner(times) {
+    const winners = fastest(times);
+    for (const prefix of winners) {
+        document.querySelector('.card[data-algo="' + prefix + '"]').classList.add('winner');
+    }
+    const time = times[winners[0]].toFixed(2) + 'ms';
+    if (winners.length === 1) {
+        const name = document.querySelector('.card[data-algo="' + winners[0] + '"] h2').textContent;
+        resultValue.textContent = name + ' in ' + time;
+    } else {
+        // A tie names the searches by their short tags (DFS, BFS, BDS) to keep the line short
+        const tags = winners.map((prefix) => document.querySelector('.card[data-algo="' + prefix + '"] .card-tag').textContent);
+        resultValue.textContent = tags.slice(0, -1).join(', ') + ' and ' + tags.at(-1) + ', tied at ' + time;
     }
 }
 
@@ -544,22 +587,15 @@ function runMaze() {
     mazeBFS.paint();
     mazeBDS.paint();
 
-    let t0, t1;
-
-    t0 = performance.now();
+    // Each search runs once to fill its drawing queue and count what it
+    // explored, then is timed separately with drawing switched off.
     let dfsPath = mazeDFS.depthFirstSearch();
-    t1 = performance.now();
-    const dfsTime = t1 - t0;
-
-    t0 = performance.now();
     let bfsPath = mazeBFS.breadthFirstSearch();
-    t1 = performance.now();
-    const bfsTime = t1 - t0;
-
-    t0 = performance.now();
     let bdsPath = mazeBDS.bidirectionalSearch();
-    t1 = performance.now();
-    const bdsTime = t1 - t0;
+
+    const dfsTime = timeSearch(mazeDFS, 'depthFirstSearch');
+    const bfsTime = timeSearch(mazeBFS, 'breadthFirstSearch');
+    const bdsTime = timeSearch(mazeBDS, 'bidirectionalSearch');
 
     updateStats(mazeDFS, dfsPath, dfsTime, 'dfs');
     updateStats(mazeBFS, bfsPath, bfsTime, 'bfs');

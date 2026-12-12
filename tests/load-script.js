@@ -45,7 +45,8 @@ function makeElement() {
     };
 }
 
-function loadScript() {
+// options.now replaces performance.now, to stand in for a coarser clock.
+function loadScript(options = {}) {
     const elements = new Map(); // id or selector -> fake element
     const intervals = []; // every setInterval call, so tests can tick by hand
     const cleared = []; // every id passed to clearInterval
@@ -57,7 +58,7 @@ function loadScript() {
 
     const context = vm.createContext({
         document: { getElementById: lookup, querySelector: lookup },
-        performance: { now: () => performance.now() },
+        performance: { now: options.now || (() => performance.now()) },
         setInterval: (fn, ms) => {
             intervals.push({ fn, ms });
             return intervals.length;
@@ -71,9 +72,10 @@ function loadScript() {
 
     // Top-level `class` and `const` are not properties of the global object,
     // so a second script in the same context reads them out.
-    const api = vm.runInContext('({ Maze, Node, makeDelayedExec })', context);
+    const api = vm.runInContext('({ Maze, Node, makeDelayedExec, median, timeSearch, fastest, highlightWinner })', context);
 
-    return { ...api, elements, intervals, cleared };
+    // element(selector) is the fake element the script gets for that id or selector
+    return { ...api, elements, element: lookup, intervals, cleared };
 }
 
 module.exports = { loadScript };
