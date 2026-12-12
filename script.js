@@ -38,9 +38,10 @@ const makeDelayedExec = (time) => {
 
 let speed = 0;
 
-let delayedExecDfs = makeDelayedExec(speed);
-let delayedExecBfs = makeDelayedExec(speed);
-let delayedExecBds = makeDelayedExec(speed);
+// Each maze's three drawing queues, made by runMaze
+let delayedExecDfs = null;
+let delayedExecBfs = null;
+let delayedExecBds = null;
 
 const POSITION_SIZE = 7;
 
@@ -143,10 +144,6 @@ class Maze {
             newGrid.push(row);
         }
         return newGrid;
-    }
-
-    set(row, col, val) {
-        this.grid[row][col] = val;
     }
 
     paint() {
@@ -486,8 +483,9 @@ const getRandomIndex = (arr) => {
 function updateStats(maze, path, solveTime, prefix) {
     document.getElementById('explored-' + prefix).textContent = maze.nodesExplored;
     // Count steps, not entries: depth-first search lists the start cell (with no
-    // direction) and the other two searches do not.
-    const steps = path ? path.filter(([, dir]) => dir).length : '--';
+    // direction) and the other two searches do not. Every search returns an
+    // array, empty when there is no route.
+    const steps = path.filter(([, dir]) => dir).length;
     document.getElementById('path-' + prefix).textContent = steps;
     document.getElementById('time-' + prefix).textContent = solveTime.toFixed(2) + 'ms';
     document.getElementById('stats-' + prefix).classList.add('solved');
