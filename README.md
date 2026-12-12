@@ -6,7 +6,7 @@
 Three search algorithms race through the same randomly generated maze, side by side, so you can see how
 differently each one explores before it finds the route.
 
-**Live demo: https://alextongme.github.io/mazeSolver/**
+**Live demo: [alextong.me/maze](https://alextong.me/maze?utm_source=github&utm_medium=bio&utm_campaign=evergreen&utm_content=footer)**
 
 ![Maze Lab: depth-first, breadth-first and bidirectional search racing through the same maze](./docs/maze.gif)
 
@@ -81,7 +81,7 @@ in a Node sandbox and need no dependencies. CI runs them on Node 24.
 
 ## Built with
 
-Plain HTML, CSS and JavaScript, drawn on `<canvas>`. No framework, no dependencies, no bundler. Hosted on GitHub Pages.
+Plain HTML, CSS and JavaScript, drawn on `<canvas>`. No framework, no dependencies, no bundler. Hosted on Vercel and shown inside alextong.me at the live demo link above.
 
 ## Status
 
