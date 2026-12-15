@@ -549,10 +549,169 @@ function fastest(times) {
     return Object.keys(times).filter((prefix) => Number(times[prefix].toFixed(2)) === best);
 }
 
+// ---- Winner fireworks ----
+// A fireworks show for the fastest search. Rockets climb from the bottom of
+// the winning card and burst high over the page, each in two rings of square
+// sparks in the block colours. All of it moves the 8-bit way: on a slow tick,
+// snapped to a coarse pixel grid, with no easing, no rotation and no fading
+// (a spark shrinks by half, then is gone). Drawn on a throwaway canvas over
+// the whole window; nothing under reduced motion.
+const FIREWORK_COLORS = [
+    cssColor('--yellow', '#ffe11a'),
+    cssColor('--cyan', '#00a6d6'),
+    cssColor('--purple', '#9b3dff'),
+    cssColor('--green', '#22b14c'),
+];
+const FIREWORK_HEAD = cssColor('--text', '#ffffff');
+const FIREWORK_PX = 10;          // one spark "pixel", in CSS pixels
+const FIREWORK_TICK = 1000 / 15; // everything moves 15 times a second
+const FIREWORK_SHELLS = 6;       // rockets per show
+const FIREWORK_LAUNCH_GAP = 4;   // ticks between rockets
+const FIREWORK_RISE = 8;         // ticks a rocket climbs before it bursts
+const FIREWORK_LIFE = 18;        // ticks a spark lasts, at most
+const FIREWORK_TRAIL = 4;        // past positions a spark leaves behind it
+const FIREWORK_ORDER = [0, 3, 1, 4, 2, 5]; // which turn each rocket takes, left to right
+let fireworks = [];              // shows still playing, so a new run can clear them
+
+function clearFireworks() {
+    for (const show of fireworks) {
+        cancelAnimationFrame(show.frame);
+        show.canvas.remove();
+    }
+    fireworks = [];
+}
+
+function launchFireworks(card) {
+    if (typeof requestAnimationFrame !== 'function' || typeof document.createElement !== 'function') return;
+    if (typeof card.getBoundingClientRect !== 'function') return;
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const width = document.documentElement.clientWidth;
+    const height = document.documentElement.clientHeight;
+    if (width < FIREWORK_PX || height < FIREWORK_PX) return;
+    const rect = card.getBoundingClientRect();
+
+    // The canvas covers the window (style.css pins it there), so a shell can
+    // burst far outside the card and never add a scrollbar
+    const canvas = document.createElement('canvas');
+    canvas.className = 'fireworks';
+    canvas.setAttribute('aria-hidden', 'true');
+    canvas.width = width;
+    canvas.height = height;
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+
+    // Each rocket leaves a point on the card's bottom edge and climbs to a
+    // point fanned out above it, higher and lower by turns
+    const cardBottom = Math.min(rect.bottom, height);
+    const cardMiddle = (rect.left + rect.right) / 2;
+    const rockets = [];
+    for (let i = 0; i < FIREWORK_SHELLS; i++) {
+        const spread = (i + 0.5) / FIREWORK_SHELLS - 0.5;       // -0.5 to 0.5 across the card
+        const order = FIREWORK_ORDER[i % FIREWORK_ORDER.length]; // not left to right
+        const fromX = cardMiddle + spread * rect.width * 0.8;
+        const toX = Math.max(60, Math.min(width - 60, cardMiddle + spread * Math.max(rect.width * 2.2, 760)));
+        const toY = height * (i % 2 === 0 ? 0.16 : 0.34);
+        rockets.push({
+            launch: order * FIREWORK_LAUNCH_GAP,
+            fromX, fromY: cardBottom, toX, toY,
+            color: FIREWORK_COLORS[i % FIREWORK_COLORS.length],
+            inner: FIREWORK_COLORS[(i + 1) % FIREWORK_COLORS.length],
+        });
+    }
+
+    const sparks = [];
+    const ring = (x, y, count, speed, color, life) => {
+        for (let i = 0; i < count; i++) {
+            const angle = (i / count) * Math.PI * 2;
+            sparks.push({
+                x, y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed,
+                color, age: 0, life: life - (i % 3) * 2, trail: [],
+            });
+        }
+    };
+
+    const snap = (value) => Math.round(value / FIREWORK_PX) * FIREWORK_PX;
+    const block = (x, y, size, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(snap(x), snap(y), size, size);
+        // The same light top-left edge the blocks have
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.fillRect(snap(x), snap(y), size, 2);
+        ctx.fillRect(snap(x), snap(y), 2, size);
+    };
+
+    const show = { canvas, frame: 0 };
+    fireworks.push(show);
+    const lastTick = (FIREWORK_SHELLS - 1) * FIREWORK_LAUNCH_GAP + FIREWORK_RISE + FIREWORK_LIFE;
+    const start = performance.now();
+    let drawn = -1;
+
+    const frame = (now) => {
+        const tick = Math.floor((now - start) / FIREWORK_TICK);
+        // Advance one tick at a time, so a slow frame cannot skip a burst
+        while (drawn < tick && drawn < lastTick) {
+            drawn++;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (const rocket of rockets) {
+                const age = drawn - rocket.launch;
+                if (age < 0 || age > FIREWORK_RISE) continue;
+                if (age === FIREWORK_RISE) {
+                    // The burst: a fast outer ring and a slower inner one
+                    ring(rocket.toX, rocket.toY, 24, 30, rocket.color, FIREWORK_LIFE);
+                    ring(rocket.toX, rocket.toY, 14, 15, rocket.inner, FIREWORK_LIFE - 3);
+                    continue;
+                }
+                // Still climbing: a white head with a tail of its colour behind it
+                const done = age / FIREWORK_RISE;
+                const x = rocket.fromX + (rocket.toX - rocket.fromX) * done;
+                const y = rocket.fromY + (rocket.toY - rocket.fromY) * done;
+                const stepX = (rocket.toX - rocket.fromX) / FIREWORK_RISE / 4;
+                const stepY = (rocket.toY - rocket.fromY) / FIREWORK_RISE / 4;
+                for (let i = Math.min(age * 4, 6); i >= 1; i--) {
+                    block(x - stepX * i, y - stepY * i, i > 3 ? FIREWORK_PX / 2 : FIREWORK_PX, rocket.color);
+                }
+                block(x, y, FIREWORK_PX, FIREWORK_HEAD);
+            }
+
+            for (const spark of sparks) {
+                if (spark.age > spark.life) continue;
+                spark.trail.unshift({ x: spark.x, y: spark.y });
+                if (spark.trail.length > FIREWORK_TRAIL) spark.trail.pop();
+                spark.x += spark.vx;
+                spark.y += spark.vy;
+                spark.vx *= 0.88;
+                spark.vy = spark.vy * 0.88 + 1.5; // drag, then gravity
+                spark.age++;
+                if (spark.age > spark.life) continue;
+                // A spark is a full block, then a half block for its last
+                // ticks; its trail is always half blocks, and dies first
+                const dying = spark.age > spark.life - 5;
+                if (!dying) {
+                    for (const past of spark.trail) block(past.x, past.y, FIREWORK_PX / 2, spark.color);
+                }
+                block(spark.x, spark.y, dying ? FIREWORK_PX / 2 : FIREWORK_PX, spark.color);
+            }
+        }
+        if (drawn >= lastTick) {
+            canvas.remove();
+            fireworks = fireworks.filter((other) => other !== show);
+            return;
+        }
+        show.frame = requestAnimationFrame(frame);
+    };
+    show.frame = requestAnimationFrame(frame);
+}
+
 function highlightWinner(times) {
     const winners = fastest(times);
     for (const prefix of winners) {
-        document.querySelector('.card[data-algo="' + prefix + '"]').classList.add('winner');
+        const card = document.querySelector('.card[data-algo="' + prefix + '"]');
+        card.classList.add('winner');
+        launchFireworks(card);
     }
     const time = times[winners[0]].toFixed(2) + 'ms';
     if (winners.length === 1) {
@@ -570,6 +729,7 @@ function runMaze() {
     for (const delayedExec of [delayedExecDfs, delayedExecBfs, delayedExecBds]) {
         if (delayedExec) delayedExec.cancel();
     }
+    clearFireworks();
 
     ctxDFS.clearRect(0, 0, canvasDFS.width, canvasDFS.height);
     ctxBFS.clearRect(0, 0, canvasBFS.width, canvasBFS.height);
