@@ -1,27 +1,31 @@
-# Maze Lab
+# Labrys
 
 [![CI](https://github.com/alextongme/mazeSolver/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/alextongme/mazeSolver/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-Three search algorithms race through the same randomly generated maze, side by side, so you can see how
-differently each one explores before it finds the route.
+Three search algorithms race through the same randomly generated labyrinth at the same time, so you can watch how
+differently each one explores before it reaches the centre. The page is painted like a Greek vase: the Minotaur and
+Theseus stand either side of the labyrinth, and the name is the labrys, the double axe of Minoan Crete that the word
+labyrinth is often traced to.
 
-**Live demo: [alextong.me/maze](https://alextong.me/maze?utm_source=github&utm_medium=bio&utm_campaign=evergreen&utm_content=footer)**
+**Live demo: [alextong.me/labrys](https://alextong.me/labrys?utm_source=github&utm_medium=bio&utm_campaign=evergreen&utm_content=footer)**
 
-![Maze Lab: depth-first, breadth-first and bidirectional search racing through the same maze](./docs/maze.gif)
+![Labrys: the Minotaur and Theseus either side of a round labyrinth, which three searches have painted in black glaze, red and white](./docs/labrys.jpg)
 
 ## What it does
 
-- Builds a new 40 by 40 maze on every load and every click of **Generate maze**.
-- Solves that one maze three ways: depth-first search, breadth-first search and bidirectional breadth-first search.
-- Draws each search as it goes: the cells it explored, then the route it found.
-- Reports three numbers for each search: cells explored, route length and time taken. The fastest search is marked
-  "Fastest", and searches whose times read the same share the mark as a tie.
+- Builds a new round labyrinth on every load and every click of **Generate maze**: a circle of 949 cells cut from a
+  35 by 35 grid, with the Minotaur at the centre and the way in on the rim, at the cell farthest from the centre.
+- Runs depth-first search, breadth-first search and bidirectional breadth-first search through that one labyrinth at
+  the same time, one step each per tick.
+- Paints each cell in the colour of the first search to reach it: black glaze for depth-first, added red for
+  breadth-first and added white for bidirectional. A wall between two black cells is incised back to the clay.
+- The first search to reach the Minotaur lays Ariadne's thread, the route from the way in to the centre.
+- The race board counts each search's explored cells as they are drawn, then shows the time it took. The fastest
+  search is marked "fastest", and searches whose times read the same share the mark as a tie.
 - An **Animation delay** slider (0 to 50 ms a step) slows the drawing down for the next maze, so the order of exploration is easy to follow.
-- With reduced motion switched on in the system settings, each maze appears in its final state at once.
-- Looks like an 8-bit falling-block arcade game: bevelled blocks on a black screen, pixel type, and pixel icons. Each
-  search lights up the cells it explores in its own block colour (cyan for depth-first, purple for breadth-first, green
-  for bidirectional), the route is yellow, and the start and finish are a white play button and star.
+- With reduced motion switched on in the system settings, the race appears in its final state at once.
+- All the artwork is original SVG drawn in code: no stock art and no photos.
 
 ## How it works
 
@@ -33,7 +37,7 @@ The grid starts with every wall up. Randomized Prim's algorithm then carves it:
 2. Keep a list of walls between a cell that is in the maze and one that is not.
 3. Pick a wall from the list at random, knock it down and add the cell behind it.
 4. Drop every wall that now leads to a cell already in the maze.
-5. Repeat until all 1,600 cells are in.
+5. Repeat until every cell inside the circle is in.
 
 The result is a spanning tree: every cell can be reached, and there is exactly one route between any two cells. So
 all three searches end on the same route, and what differs is how much of the maze each one had to look at.
@@ -46,18 +50,23 @@ all three searches end on the same route, and what differs is how much of the ma
 | Breadth-first | Visits every cell one step away, then two steps, then three | A steady flood outward from the start |
 | Bidirectional breadth-first | Runs two breadth-first searches, one from each end, until they meet | Two smaller floods in place of one large one |
 
+### The race
+
+Each search runs once to completion and pushes one drawing step per explored cell onto its own queue. Three timers
+play the queues back together, one step each per tick, so the race on screen is a race in steps: the search that
+looked at the fewest cells reaches the Minotaur first. A cell keeps the colour of the first search to paint it. The
+animation delay never changes the result.
+
 ### Timing
 
-Each search runs once to completion and pushes one drawing step per explored cell onto its own queue. A timer plays
-that queue back onto the canvas, so the animation delay never changes the result.
-
-The time on each card comes from separate runs with drawing switched off. One timed run is not enough: a search on
+The time on the board comes from separate runs with drawing switched off. One timed run is not enough: a search on
 this maze takes about a millisecond or less, and some browsers round `performance.now()` to a whole millisecond, so
 a single run would often read 0.00ms. Instead each search is timed in five batches. A batch repeats the search until
-at least 4 ms have passed and divides by the number of runs, and the card shows the median batch.
+at least 4 ms have passed and divides by the number of runs, and the board shows the median batch.
 
-The cards show times to a hundredth of a millisecond. When two or three read the same, they share the "Fastest" mark
-and the result line calls it a tie.
+The board shows times to a hundredth of a millisecond. When two or three read the same, they share the "fastest" mark.
+Steps and time usually agree, but not always: bidirectional search does more work per step, so the search that
+finishes drawing first is not always the one marked fastest.
 
 ## Run it locally
 
@@ -74,19 +83,20 @@ open mazeSolver/index.html
 node --test tests/*.test.js
 ```
 
-The tests cover the maze generator (every cell connected, no loops), the three searches (correct route on known
-mazes, shortest route for breadth-first search, no route when the end is walled off) the timing (median of
-repeated runs with drawing off, ties shown as ties) and the drawing queue (a new maze stops the last one's drawing,
-even before its first step). They load `script.js` unchanged
+The tests cover the maze generator (every cell connected, no loops, the round labyrinth and its way in), the three
+searches (correct route on known mazes, shortest route for breadth-first search, no route when the end is walled
+off), the race (a cell keeps the colour of the first search to reach it), the timing (median of repeated runs with
+drawing off, ties shown as ties) and the drawing queue (a new maze stops the last one's drawing, even before its
+first step). They load `script.js` unchanged
 in a Node sandbox and need no dependencies. CI runs them on Node 24.
 
 ## Project layout
 
 | File | What is in it |
 |---|---|
-| `index.html` | The page: controls, map key and one maze per search |
-| `script.js` | The `Maze` class (generation, the three searches, canvas drawing), the drawing queue and the stats |
-| `style.css` | Layout and the arcade palette, which the canvases read too |
+| `index.html` | The page: the painted scene, the controls, the race board and the labyrinth |
+| `script.js` | The `Maze` class (generation, the three searches, canvas drawing), the drawing queues and the race board |
+| `style.css` | Layout, the vase palette (which the canvas reads too) and the scene's idle motion |
 | `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` | The tab and home-screen icons |
 | `tests/` | The test suite and the sandbox that loads `script.js` into Node |
 
@@ -96,7 +106,7 @@ Plain HTML, CSS and JavaScript, drawn on `<canvas>`. No framework, no dependenci
 
 ## Status
 
-Finished and live. First built in February 2021, redesigned as an 8-bit arcade game in December 2026.
+Finished and live. First built in February 2021 as Maze Lab, and restyled as Labrys, a Greek vase-painting labyrinth, in December 2026.
 
 ## License
 
