@@ -194,6 +194,111 @@ describe('maze generation', () => {
     });
 });
 
+describe('round maze', () => {
+    const roundMaze = (size) => {
+        const maze = new Maze(size, null, noop, { round: true });
+        maze.generate();
+        return maze;
+    };
+    const insideKeys = (maze) => {
+        const keys = [];
+        maze.grid.forEach((row, i) => row.forEach((node, j) => { if (node.inside) keys.push(i + ',' + j); }));
+        return keys;
+    };
+
+    test('is a circle cut from the grid, with the corners left out', () => {
+        const maze = roundMaze(27);
+        const inside = insideKeys(maze);
+        assert.ok(inside.length > 500 && inside.length < 27 * 27);
+        for (const [row, col] of [[0, 0], [0, 26], [26, 0], [26, 26]]) {
+            assert.equal(maze.grid[row][col].inside, false, `${row},${col} is inside`);
+        }
+        assert.equal(maze.grid[13][13].inside, true);
+    });
+
+    test('connects every cell inside, with no loops, and opens nothing outside', () => {
+        for (const size of [9, 27]) {
+            const maze = roundMaze(size);
+            const inside = insideKeys(maze);
+            const reached = referenceRoute(maze, maze.start.join(','));
+            assert.deepEqual(new Set(reached), new Set(inside));
+            assert.equal(countOpenFlags(maze), 2 * (inside.length - 1));
+            for (const row of maze.grid) {
+                for (const node of row) {
+                    if (node.inside) continue;
+                    for (const dir of Object.keys(STEP)) assert.notEqual(node[dir], true);
+                }
+            }
+        }
+    });
+
+    test('finishes at the centre and starts on the rim', () => {
+        for (let run = 0; run < 30; run++) {
+            const maze = new Maze(27, null, noop, { round: true });
+            assert.deepEqual(plain(maze.end), [13, 13]);
+            const [row, col] = maze.start;
+            assert.equal(maze.grid[row][col].inside, true);
+            const onRim = Object.values(STEP).some(([dr, dc]) => {
+                const next = maze.grid[row + dr] && maze.grid[row + dr][col + dc];
+                return !next || !next.inside;
+            });
+            assert.ok(onRim, `${row},${col} is not on the rim`);
+        }
+    });
+
+    test('startFarthest moves the way in to the rim cell farthest from the centre', () => {
+        for (let run = 0; run < 10; run++) {
+            const maze = new Maze(15, null, noop, { round: true });
+            maze.generate();
+            maze.startFarthest();
+            const endKey = maze.end.join(',');
+            const routeFrom = (cell) => referenceRoute(maze, cell.join(','), endKey).length;
+            assert.ok(maze.rim.some(([row, col]) => row === maze.start[0] && col === maze.start[1]));
+            assert.equal(maze.grid[maze.start[0]][maze.start[1]].start, true);
+            for (const cell of maze.rim) assert.ok(routeFrom(cell) <= routeFrom(maze.start));
+        }
+    });
+
+    test('a cell keeps the colour of the first search to reach it', () => {
+        const ctx = page.element('test-canvas').getContext('2d');
+        const now = (step) => step();
+        for (let run = 0; run < 5; run++) {
+            const dfsMaze = new Maze(15, ctx, now, { round: true });
+            dfsMaze.generate();
+            const bfsMaze = Maze.clone(dfsMaze, ctx, now);
+            const race = { owner: new Map(), thread: [] };
+            dfsMaze.show('dfs', race);
+            bfsMaze.show('bfs', race);
+            // Depth-first runs to the end first, so it keeps every cell it reached;
+            // breadth-first only takes the cells depth-first never reached
+            dfsMaze.depthFirstSearch();
+            bfsMaze.breadthFirstSearch();
+            const owners = [...race.owner.values()];
+            assert.equal(owners.filter((algo) => algo === 'dfs').length, dfsMaze.nodesExplored);
+            assert.equal(dfsMaze.drawn, dfsMaze.nodesExplored);
+            assert.equal(bfsMaze.drawn, bfsMaze.nodesExplored);
+            for (const key of race.owner.keys()) {
+                const [row, col] = toPosition(key);
+                assert.ok(dfsMaze.isInside(row, col), `${key} is outside`);
+            }
+        }
+    });
+
+    test('all three searches find the single route, and a clone stays round', () => {
+        for (let run = 0; run < 10; run++) {
+            const dfsMaze = roundMaze(15);
+            const bfsMaze = Maze.clone(dfsMaze, null, noop);
+            const bdsMaze = Maze.clone(dfsMaze, null, noop);
+            assert.equal(bfsMaze.round, true);
+            const route = referenceRoute(dfsMaze, dfsMaze.start.join(','), dfsMaze.end.join(','));
+
+            assert.deepEqual(keysOf(dfsMaze.depthFirstSearch()), route);
+            assert.deepEqual(keysOf(bfsMaze.breadthFirstSearch()), route.slice(1));
+            assert.equal(bdsMaze.bidirectionalSearch().length, route.length - 1);
+        }
+    });
+});
+
 describe('grid helpers', () => {
     test('getEdges lists only the neighbours that are on the grid', () => {
         const maze = new Maze(3, null, noop);
@@ -445,24 +550,35 @@ describe('timing', () => {
 });
 
 describe('page script', () => {
-    test('loads against a stub DOM, solves a maze on load and again on refresh', () => {
+    test('loads against a stub DOM, races a maze on load and again on refresh', () => {
         const fresh = loadScript();
         const stat = (id) => fresh.elements.get(id).textContent;
+        const busy = () => fresh.element('refresh').classList.contains('busy');
+        // Ticks every running drawing queue (interval ids are 1-based
+        // positions in fresh.intervals) until the race is drawn to the end
+        const drawAll = () => {
+            for (let ticks = 0; busy() && ticks < 20000; ticks++) {
+                fresh.intervals.forEach(({ fn }, i) => { if (!fresh.cleared.includes(i + 1)) fn(); });
+            }
+            assert.ok(!busy());
+        };
 
         const checkStats = () => {
             for (const algo of ['dfs', 'bfs', 'bds']) {
                 assert.ok(stat('explored-' + algo) > 0, `${algo} explored no cells`);
-                assert.ok(Number.isInteger(stat('path-' + algo)), `${algo} reported no path`);
                 assert.match(stat('time-' + algo), /^\d+\.\d\dms$/);
                 assert.ok(fresh.elements.get('stats-' + algo).classList.contains('solved'));
             }
-            // A generated maze has exactly one route, so all three report the same length.
-            assert.equal(stat('path-dfs'), stat('path-bfs'));
-            assert.equal(stat('path-bfs'), stat('path-bds'));
         };
 
+        // Until a search is drawn to the end, the board says it is searching
+        assert.equal(stat('time-dfs'), 'searching…');
+        drawAll();
         checkStats();
         fresh.elements.get('refresh').onclick();
+        assert.equal(stat('time-bfs'), 'searching…');
+        assert.ok(!fresh.elements.get('stats-bfs').classList.contains('solved'));
+        drawAll();
         checkStats();
     });
 

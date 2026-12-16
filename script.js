@@ -1,14 +1,12 @@
-const canvasDFS = document.getElementById('canvas-dfs');
-const canvasBFS = document.getElementById('canvas-bfs');
-const canvasBDS = document.getElementById('canvas-bds');
+const mazeCanvas = document.getElementById('maze');
+const overlayCanvas = document.getElementById('overlay');
 const refresh = document.getElementById('refresh');
 const slider = document.getElementById('myRange');
 const speedDisplay = document.getElementById('speed-display');
 const resultValue = document.getElementById('result-value');
 
-let ctxDFS = canvasDFS.getContext('2d');
-let ctxBFS = canvasBFS.getContext('2d');
-let ctxBDS = canvasBDS.getContext('2d');
+const ctx = mazeCanvas.getContext('2d');
+const overlay = overlayCanvas.getContext('2d');
 
 // A drawing queue: a timer plays it back one step per tick. cancel() stops it
 // for good, even before its first tick, and drops what it had not drawn.
@@ -32,12 +30,14 @@ const makeDelayedExec = (time) => {
         }
     }, time);
 
-    // Draws every queued step at once, for reduced motion
-    delayedPrint.flush = () => {
-        while (queue.length) {
-            const fn = queue.shift();
-            fn();
-        }
+    // Draws the next queued step at once, if there is one, and says whether
+    // there was. Reduced motion uses it to draw a whole race in one go, the
+    // three searches still taking their steps by turns.
+    delayedPrint.step = () => {
+        if (!queue.length) return false;
+        const fn = queue.shift();
+        fn();
+        return true;
     };
 
     delayedPrint.cancel = () => {
@@ -49,63 +49,79 @@ const makeDelayedExec = (time) => {
     return delayedPrint;
 };
 
+
 let speed = 0;
 
-// Each maze's three drawing queues, made by runMaze
-let delayedExecDfs = null;
-let delayedExecBfs = null;
-let delayedExecBds = null;
+// The three searches, in the order of the race board
+const ALGOS = ['dfs', 'bfs', 'bds'];
 
-const POSITION_SIZE = 7;
+// Each search's drawing queue, made by runMaze
+let queues = [];
 
-// The mazes use the palette in style.css (the --maze-* custom properties), so the
-// page and the canvases share one set of colours. The fallbacks match style.css
-// and are used where there is no stylesheet to read, as in the tests.
+// The labyrinth is a circle cut from a MAZE_SIZE by MAZE_SIZE grid of cells,
+// with the Minotaur at its centre and the way in on its rim. It is painted
+// the way a vase painter would: walls are lines of glaze on the clay. All
+// three searches run in the one maze at once, and a cell takes the colour of
+// the first search to reach it: black glaze, added red or added white. A
+// wall between two cells of black glaze is incised, cut back to the clay.
+const MAZE_SIZE = 35;
+const CELL = 28;                // a cell's width on the canvas
+const PAD = CELL / 2;           // room round the maze for the walls' width
+const CANVAS_SIZE = MAZE_SIZE * CELL + 2 * PAD;
+
+// Two canvases. The lower one holds the walls and the painted cells. The
+// overlay, redrawn every frame, holds what sits on top of them: the thread,
+// the start and finish, and the searches' fronts.
+for (const canvas of [mazeCanvas, overlayCanvas]) {
+    canvas.width = CANVAS_SIZE;
+    canvas.height = CANVAS_SIZE;
+}
+
+// The maze uses the palette in style.css (the --maze-* custom properties), so
+// the page and the canvases share one set of colours. The fallbacks match
+// style.css and are used where there is no stylesheet to read, as in the tests.
 const cssColor = (name, fallback) => {
     if (typeof getComputedStyle !== 'function') return fallback;
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
 };
 const COLORS = {
-    wall: cssColor('--maze-wall', '#4b4b6e'),
-    corridor: cssColor('--maze-corridor', '#000000'),
-    explored: {
-        dfs: cssColor('--maze-explored-dfs', '#00a6d6'),
-        bfs: cssColor('--maze-explored-bfs', '#9b3dff'),
-        bds: cssColor('--maze-explored-bds', '#22b14c'),
-    },
-    route: cssColor('--maze-route', '#ffe11a'),
-    marker: cssColor('--maze-marker', '#ffffff'),
-    markerEdge: cssColor('--maze-marker-edge', '#000000'),
+    glaze: cssColor('--maze-glaze', '#170c06'),
+    cut: cssColor('--maze-cut', '#c9763d'),
+    thread: cssColor('--maze-thread', '#ecdcc0'),
+    ink: cssColor('--maze-ink', '#170c06'),
+    bull: cssColor('--maze-bull', '#e39457'),
+    dfs: cssColor('--maze-dfs', '#170c06'),
+    bfs: cssColor('--maze-bfs', '#8c2c1f'),
+    bds: cssColor('--maze-bds', '#ecdcc0'),
 };
-// Every block gets a 1px light top-left edge and a dark bottom-right edge,
-// drawn over its own colour, so one pair of tints bevels every colour.
-const BEVEL = {
-    light: 'rgba(255, 255, 255, 0.45)',
-    dark: 'rgba(0, 0, 0, 0.4)',
+// The searches whose colour is black glaze: walls between their cells are
+// incised, and their fronts are ringed in clay
+const DARK = new Set(['dfs']);
+
+// Line widths, in cells. A painted wall wobbles a little, as a brush line does.
+const WALL_WIDTH = 0.27;
+const CUT_WIDTH = 0.14;
+const WOBBLE = 0.15;
+
+// The finish is the Minotaur seen from the front, in a 200 by 190 box,
+// reserved in clay on a disc of glaze
+const BULL_FACE = {
+    horn: new Path2D('M64 72C30 68 12 42 20 8C30 36 48 50 74 54Z'),
+    ear: new Path2D('M60 80C42 70 26 76 18 90C36 98 50 96 62 90Z'),
+    head: new Path2D('M60 62C78 50 122 50 140 62C150 86 140 120 128 146C124 166 112 178 100 178C88 178 76 166 72 146C60 120 50 86 60 62Z'),
 };
-// The marker sprites, one character per pixel: start is a play button and
-// finish is a star. Each pixel is SPRITE_PIXEL canvas pixels wide.
-const SPRITES = {
-    start: [
-        'X......',
-        'XXX....',
-        'XXXXX..',
-        'XXXXXXX',
-        'XXXXX..',
-        'XXX....',
-        'X......',
-    ],
-    finish: [
-        '....X....',
-        '...XXX...',
-        'XXXXXXXXX',
-        '.XXXXXXX.',
-        '..XXXXX..',
-        '.XXX.XXX.',
-        '.XX...XX.',
-    ],
-};
-const SPRITE_PIXEL = 2;
+// Sizes in cells. A cell is only about 10px wide on screen, so the markers
+// and fronts are drawn larger than a cell, each on a disc that lifts it off
+// the maze.
+const START_RADIUS = 0.55;
+const FINISH_RADIUS = 1.45;
+const FRONT_RADIUS = 0.8;
+const RING_WIDTH = 0.26;
+
+// The thread: added white with a glaze edge, narrower than a corridor
+const THREAD_WIDTH = 0.3;
+const THREAD_EDGE = 0.6;
+
 const STEP_OFFSET = {
     up: [0, -1],
     down: [0, 1],
@@ -119,31 +135,135 @@ const OPPOSITE_DIRECTION = {
     up: 'down'
 };
 
+const prefersReducedMotion = () =>
+    typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// The centre of a cell, and a corner where four cells meet, in canvas pixels.
+// Each corner is nudged by a fixed amount of its own, so walls wobble the same
+// way every time they are drawn.
+const cellCentre = (row, col) => [PAD + (col + 0.5) * CELL, PAD + (row + 0.5) * CELL];
+const wobble = (a, b) => {
+    let h = Math.imul(a + 977, 73856093) ^ Math.imul(b + 131, 19349663);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h ^= h >>> 16;
+    return (((h >>> 0) % 1000) / 1000 - 0.5) * WOBBLE * CELL;
+};
+const corner = (row, col) => [PAD + col * CELL + wobble(row, col), PAD + row * CELL + wobble(col + 500, row)];
+
+// The two corners each side of a cell runs between
+const SIDE_CORNERS = {
+    up: [[0, 0], [0, 1]],
+    down: [[1, 0], [1, 1]],
+    left: [[0, 0], [1, 0]],
+    right: [[0, 1], [1, 1]],
+};
+
+const drawDisc = (ctx, x, y, radius, fill, ring = COLORS.ink, ringWidth = RING_WIDTH) => {
+    ctx.beginPath();
+    ctx.arc(x, y, radius * CELL, 0, Math.PI * 2);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.lineWidth = ringWidth * CELL;
+    ctx.strokeStyle = ring;
+    ctx.stroke();
+};
+
+// The finish: the bull's head from the front, reserved in clay on glaze
+const drawFinish = (ctx, x, y) => {
+    drawDisc(ctx, x, y, FINISH_RADIUS, COLORS.glaze, COLORS.thread, 0.2);
+    const scale = (1.95 * CELL) / 200;
+    ctx.save();
+    ctx.translate(x - 100 * scale, y - 96 * scale);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = COLORS.bull;
+    for (const part of [BULL_FACE.horn, BULL_FACE.ear]) {
+        ctx.fill(part);
+        ctx.save();
+        ctx.translate(200, 0);
+        ctx.scale(-1, 1);
+        ctx.fill(part);
+        ctx.restore();
+    }
+    ctx.fill(BULL_FACE.head);
+    ctx.restore();
+};
+
+// Ariadne's thread: the glaze edge first, then the white over it. It is
+// stroked as separate segments, because the bidirectional search lays the
+// route in two halves; round ends join them into one line.
+const drawThread = (ctx, segments) => {
+    if (!segments.length) return;
+    ctx.lineCap = 'round';
+    for (const [color, width] of [[COLORS.ink, THREAD_EDGE], [COLORS.thread, THREAD_WIDTH]]) {
+        ctx.beginPath();
+        for (const [x1, y1, x2, y2] of segments) {
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width * CELL;
+        ctx.stroke();
+    }
+};
+
 class Maze {
-    constructor(size, ctx, delayedExec) {
+    // options.round cuts the maze to a circle: the finish at its centre and
+    // the start on its rim. Without it the maze is the whole square and both
+    // ends are anywhere.
+    constructor(size, ctx, delayedExec, { round = false } = {}) {
         this.delayedExec = delayedExec;
         this.ctx = ctx;
-        this.grid = this.initializeGrid(size);
-        this.start = [getRandomIndex(this.grid[0]), getRandomIndex(this.grid[0])];
-        this.end = [getRandomIndex(this.grid[0]), getRandomIndex(this.grid[0])];
-        // The end is never the start cell, except on a 1x1 grid, which has no other
-        while (size > 1 && this.end[0] === this.start[0] && this.end[1] === this.start[1]) {
-            this.end = [getRandomIndex(this.grid[0]), getRandomIndex(this.grid[0])];
-        }
+        this.round = round;
         this.size = size;
+        this.grid = this.initializeGrid(size);
+        if (round) {
+            const middle = (size - 1) / 2;
+            const radius = size / 2 - 0.2;
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    this.grid[i][j].inside = (i - middle) ** 2 + (j - middle) ** 2 <= radius ** 2;
+                }
+            }
+            this.end = [Math.floor(size / 2), Math.floor(size / 2)];
+            const rim = [];
+            for (let i = 0; i < size; i++) {
+                for (let j = 0; j < size; j++) {
+                    if (!this.isInside(i, j)) continue;
+                    const sides = Object.values(STEP_OFFSET).map(([dx, dy]) => this.isInside(i + dy, j + dx));
+                    if (sides.includes(false)) rim.push([i, j]);
+                }
+            }
+            this.rim = rim;
+            this.start = rim[getRandomIndex(rim)] || this.end;
+        } else {
+            this.start = [getRandomIndex(this.grid[0]), getRandomIndex(this.grid[0])];
+            this.end = [getRandomIndex(this.grid[0]), getRandomIndex(this.grid[0])];
+            // The end is never the start cell, except on a 1x1 grid, which has no other
+            while (size > 1 && this.end[0] === this.start[0] && this.end[1] === this.start[1]) {
+                this.end = [getRandomIndex(this.grid[0]), getRandomIndex(this.grid[0])];
+            }
+        }
         this.nodesExplored = 0;
-        this.exploredColor = COLORS.explored.dfs;
+
+        // What is drawn. runMaze calls show() to say which search this is and
+        // which race it runs in.
+        this.algo = null;
+        this.race = null;       // shared by the three searches: who painted each cell, and the thread
+        this.drawn = 0;         // steps drawn so far
+        this.onStep = null;     // called with this.drawn after each step drawn
+        this.heads = [];        // one per front: two for the bidirectional search
+        this.lastFrame = null;
+        this.settled = false;   // the search is over: no fronts
 
         this.grid[this.start[0]][this.start[1]].start = true;
         this.grid[this.end[0]][this.end[1]].end = true;
     }
 
     static clone(maze, ctx, delayedExec) {
-        const clonedMaze = new Maze(maze.size, ctx);
+        const clonedMaze = new Maze(maze.size, ctx, delayedExec, { round: maze.round });
         clonedMaze.grid = maze.grid;
         clonedMaze.start = maze.start;
         clonedMaze.end = maze.end;
-        clonedMaze.delayedExec = delayedExec;
         return clonedMaze;
     }
 
@@ -159,118 +279,194 @@ class Maze {
         return newGrid;
     }
 
+    // On the grid and inside the maze's outline
+    isInside(row, col) {
+        return row >= 0 && col >= 0 && row < this.size && col < this.size && this.grid[row][col].inside;
+    }
+
+    show(algo, race) {
+        this.algo = algo;
+        this.race = race;
+        this.heads = Array.from({ length: algo === 'bds' ? 2 : 1 }, () => ({
+            cell: null,   // the newest cell of this front, in canvas pixels
+            target: null, // the cell the front is on its way to
+            at: null,     // where the front is drawn
+        }));
+    }
+
+    // The bare clay with every wall in glaze. The clay is the cup itself: the
+    // canvas is left clear wherever nothing is painted.
     paint() {
-        // Walls: the whole board in the wall colour, bevelled into blocks one
-        // corridor-width wide. The corridors are then drawn over it, flat.
-        const extent = this.grid.length * 2 * POSITION_SIZE;
-        this.ctx.fillStyle = COLORS.wall;
-        this.ctx.fillRect(0, 0, extent, extent);
-        for (let i = 0; i < extent; i += POSITION_SIZE) {
-            this.ctx.fillStyle = BEVEL.light;
-            this.ctx.fillRect(0, i, extent, 1);
-            this.ctx.fillRect(i, 0, 1, extent);
-            this.ctx.fillStyle = BEVEL.dark;
-            this.ctx.fillRect(0, i + POSITION_SIZE - 1, extent, 1);
-            this.ctx.fillRect(i + POSITION_SIZE - 1, 0, 1, extent);
-        }
-
-        for (let i = 0; i < this.grid.length; i++) {
-            for (let j = 0; j < this.grid[0].length; j++) {
-                let currNode = this.grid[i][j];
-                let x = POSITION_SIZE * j * 2;
-                let y = POSITION_SIZE * i * 2;
-
-                this.ctx.fillStyle = COLORS.corridor;
-                this.ctx.fillRect(x, y, POSITION_SIZE, POSITION_SIZE);
-
-                if (currNode.up === true) {
-                    this.ctx.fillRect(x, y - POSITION_SIZE, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (currNode.down === true) {
-                    this.ctx.fillRect(x, y + POSITION_SIZE, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (currNode.left === true) {
-                    this.ctx.fillRect(x - POSITION_SIZE, y, POSITION_SIZE, POSITION_SIZE);
-                }
-                if (currNode.right === true) {
-                    this.ctx.fillRect(x + POSITION_SIZE, y, POSITION_SIZE, POSITION_SIZE);
+        this.ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        const walls = [];
+        for (let i = 0; i < this.size; i++) {
+            for (let j = 0; j < this.size; j++) {
+                if (!this.isInside(i, j)) continue;
+                // Each wall between two cells is drawn once, from the cell above
+                // or to the left of it; the rim from the cell inside it
+                for (const side of ['up', 'down', 'left', 'right']) {
+                    const [dx, dy] = STEP_OFFSET[side];
+                    const shared = (side === 'up' || side === 'left') && this.isInside(i + dy, j + dx);
+                    if (!this.grid[i][j][side] && !shared) walls.push(this.wallLine(i, j, side));
                 }
             }
         }
-
-        this.drawMarkers();
+        this.strokeWalls(walls, COLORS.glaze, WALL_WIDTH);
     }
 
-    // Start and finish are white pixel sprites with a black edge, so they read
-    // over any colour. They are larger than a cell, so they are drawn again
-    // after every step that could paint over them.
-    drawMarkers() {
-        this.drawSprite(SPRITES.start, this.start);
-        this.drawSprite(SPRITES.finish, this.end);
+    wallLine(row, col, side) {
+        const [[r1, c1], [r2, c2]] = SIDE_CORNERS[side];
+        return [...corner(row + r1, col + c1), ...corner(row + r2, col + c2)];
     }
 
-    drawSprite(sprite, [row, col]) {
-        const p = SPRITE_PIXEL;
-        const left = Math.round(POSITION_SIZE * col * 2 + POSITION_SIZE / 2 - (sprite[0].length * p) / 2);
-        const top = Math.round(POSITION_SIZE * row * 2 + POSITION_SIZE / 2 - (sprite.length * p) / 2);
-        // The edge first: every pixel grown by 1 on each side, then the pixels
-        for (const [color, grow] of [[COLORS.markerEdge, 1], [COLORS.marker, 0]]) {
-            this.ctx.fillStyle = color;
-            sprite.forEach((line, r) => {
-                for (let c = 0; c < line.length; c++) {
-                    if (line[c] === 'X') {
-                        this.ctx.fillRect(left + c * p - grow, top + r * p - grow, p + grow * 2, p + grow * 2);
-                    }
+    strokeWalls(lines, color, width) {
+        if (!lines.length) return;
+        const ctx = this.ctx;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (const [x1, y1, x2, y2] of lines) {
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+        }
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width * CELL;
+        ctx.stroke();
+    }
+
+    // Which search painted a cell, if any
+    ownerOf(row, col) {
+        return this.race.owner.get(this.positionToKey(row, col)) || null;
+    }
+
+    // Fills a cell in its search's colour, then paints again every wall of it
+    // and of the cells round it: the fill covers the ends of their walls
+    // where they meet at its corners. A wall is incised between two cells of
+    // black glaze, and glaze everywhere else.
+    paintCell(row, col) {
+        this.ctx.fillStyle = COLORS[this.ownerOf(row, col)];
+        this.ctx.fillRect(PAD + col * CELL, PAD + row * CELL, CELL, CELL);
+        const seen = new Set();
+        const glazed = [];
+        const cut = [];
+        for (let i = row - 1; i <= row + 1; i++) {
+            for (let j = col - 1; j <= col + 1; j++) {
+                if (!this.isInside(i, j)) continue;
+                for (const side of ['up', 'down', 'left', 'right']) {
+                    if (this.grid[i][j][side]) continue;
+                    const [dx, dy] = STEP_OFFSET[side];
+                    const key = side === 'down' || side === 'right' ? (i + dy) + ',' + (j + dx) + ',' + OPPOSITE_DIRECTION[side] : i + ',' + j + ',' + side;
+                    if (seen.has(key)) continue;
+                    seen.add(key);
+                    const beyond = this.isInside(i + dy, j + dx) ? this.ownerOf(i + dy, j + dx) : null;
+                    const dark = DARK.has(this.ownerOf(i, j)) && DARK.has(beyond);
+                    (dark ? cut : glazed).push(this.wallLine(i, j, side));
                 }
-            });
+            }
         }
+        this.strokeWalls(glazed, COLORS.glaze, WALL_WIDTH);
+        this.strokeWalls(cut, COLORS.cut, CUT_WIDTH);
     }
 
-    // One block: the colour, then a light top-left edge and a dark bottom-right one
-    fillBlock(x, y, color) {
-        const s = POSITION_SIZE;
-        this.ctx.fillStyle = color;
-        this.ctx.fillRect(x, y, s, s);
-        this.ctx.fillStyle = BEVEL.light;
-        this.ctx.fillRect(x, y, s, 1);
-        this.ctx.fillRect(x, y + 1, 1, s - 1);
-        this.ctx.fillStyle = BEVEL.dark;
-        this.ctx.fillRect(x + 1, y + s - 1, s - 1, 1);
-        this.ctx.fillRect(x + s - 1, y + 1, 1, s - 2);
+    // One step of a search: the cell is painted in its colour if no search
+    // reached it first, and the front moves on to it
+    exploreStep(row, col) {
+        this.drawn++;
+        const key = this.positionToKey(row, col);
+        if (!this.race.owner.has(key)) {
+            this.race.owner.set(key, this.algo);
+            this.paintCell(row, col);
+        }
+        // The bidirectional search takes its steps by turns, from the start
+        // and from the finish, so its two fronts take the steps by turns too
+        if (this.heads.length) this.heads[(this.drawn - 1) % this.heads.length].cell = cellCentre(row, col);
+        if (this.onStep) this.onStep(this.drawn);
     }
 
-    // One step of a search or of the route: the cell (unless a marker sits on
-    // it) and the opening it was reached through, then the markers on top.
-    paintStep(row, col, dir, color) {
-        const x = POSITION_SIZE * col * 2;
-        const y = POSITION_SIZE * row * 2;
-        if (this.grid[row][col].start === false && this.grid[row][col].end === false) {
-            this.fillBlock(x, y, color);
-        }
-        if (STEP_OFFSET[dir]) {
-            const [dx, dy] = STEP_OFFSET[dir];
-            this.fillBlock(x + dx * POSITION_SIZE, y + dy * POSITION_SIZE, color);
-        }
-        this.drawMarkers();
+    // The search is over: its fronts leave
+    settle() {
+        this.settled = true;
     }
 
-    paintCorrectPath(keys, color) {
-        for (let key of keys) {
-            const [currKey, dir] = key;
+    // Moves the way in to the rim cell farthest from the finish along the
+    // corridors, so the route, and the race, run through most of the
+    // labyrinth. Called once the passages are cut.
+    startFarthest() {
+        if (!this.rim) return;
+        const endKey = this.positionToKey(...this.end);
+        const steps = new Map([[endKey, 0]]);
+        const queue = [endKey];
+        for (let i = 0; i < queue.length; i++) {
+            for (const next of Object.keys(this.getNeighbors(queue[i]))) {
+                if (steps.has(next)) continue;
+                steps.set(next, steps.get(queue[i]) + 1);
+                queue.push(next);
+            }
+        }
+        let farthest = this.start;
+        for (const cell of this.rim) {
+            if ((steps.get(this.positionToKey(...cell)) || 0) > (steps.get(this.positionToKey(...farthest)) || 0)) farthest = cell;
+        }
+        this.grid[this.start[0]][this.start[1]].start = false;
+        this.start = farthest;
+        this.grid[farthest[0]][farthest[1]].start = true;
+    }
+
+    // Ariadne's thread: one segment per step of the route, from the cell back
+    // to the cell it was reached from
+    layThread(path) {
+        for (const [key, dir] of path) {
             this.delayedExec(() => {
-                const [row, col] = this.keyToPosition(currKey);
-                this.paintStep(row, col, dir, color);
+                if (!STEP_OFFSET[dir]) return;
+                const [row, col] = this.keyToPosition(key);
+                const [x, y] = cellCentre(row, col);
+                const [dx, dy] = STEP_OFFSET[dir];
+                this.race.thread.push([x, y, x + dx * CELL, y + dy * CELL]);
             });
         }
     }
 
-    generate() {
-        const tree = new Set();
-        tree.add('0,0');
-        let edges = [];
-        edges.push(...this.getEdges(0, 0));
+    // Each front glides after its newest cell, as a disc in the search's
+    // colour. The depth-first front follows the newest cell all the time. The
+    // other fronts are wide, and their newest cell jumps from branch to
+    // branch, so those finish each trip before they pick the next cell.
+    drawHeads(ctx, now) {
+        const elapsed = this.lastFrame === null ? 0 : Math.min(100, now - this.lastFrame);
+        this.lastFrame = now;
+        const pull = 1 - Math.pow(0.62, elapsed / 16.7);
+        const ring = DARK.has(this.algo) ? COLORS.cut : COLORS.ink;
+        for (const head of this.heads) {
+            if (!head.cell) continue;
+            if (!head.at) {
+                head.at = [...head.cell];
+                head.target = head.cell;
+            }
+            const far = Math.hypot(head.target[0] - head.at[0], head.target[1] - head.at[1]);
+            if (this.algo === 'dfs' || far < 0.3 * CELL) head.target = head.cell;
+            head.at[0] += (head.target[0] - head.at[0]) * pull;
+            head.at[1] += (head.target[1] - head.at[1]) * pull;
+            drawDisc(ctx, head.at[0], head.at[1], FRONT_RADIUS, COLORS[this.algo], ring);
+        }
+    }
 
-        while (tree.size < this.grid.length ** 2) {
+    // Randomized Prim's algorithm over the cells inside the outline
+    generate() {
+        let first = null;
+        let count = 0;
+        for (let i = 0; i < this.size; i++) {
+            for (let j = 0; j < this.size; j++) {
+                if (!this.isInside(i, j)) continue;
+                count++;
+                if (!first) first = [i, j];
+            }
+        }
+        if (!first) return;
+
+        const tree = new Set();
+        tree.add(this.positionToKey(...first));
+        let edges = [];
+        edges.push(...this.getEdges(...first));
+
+        while (tree.size < count && edges.length) {
             const chosenIndex = getRandomIndex(edges);
             const chosenEdge = edges[chosenIndex];
             edges.splice(chosenIndex, 1);
@@ -294,18 +490,20 @@ class Maze {
         }
     }
 
+    // The walls of a cell that could be knocked down: those to a neighbour
+    // inside the maze
     getEdges(row, col) {
         const edges = [];
-        if (row - 1 >= 0) {
+        if (this.isInside(row - 1, col)) {
             edges.push([this.positionToKey(row, col), 'up', this.positionToKey(row - 1, col)]);
         }
-        if (row + 1 < this.grid.length) {
+        if (this.isInside(row + 1, col)) {
             edges.push([this.positionToKey(row, col), 'down', this.positionToKey(row + 1, col)]);
         }
-        if (col + 1 < this.grid[0].length) {
+        if (this.isInside(row, col + 1)) {
             edges.push([this.positionToKey(row, col), 'right', this.positionToKey(row, col + 1)]);
         }
-        if (col - 1 >= 0) {
+        if (this.isInside(row, col - 1)) {
             edges.push([this.positionToKey(row, col), 'left', this.positionToKey(row, col - 1)]);
         }
         return edges;
@@ -350,7 +548,7 @@ class Maze {
 
         this.delayedExec(() => {
             const [row, col] = this.keyToPosition(currKey);
-            this.paintStep(row, col, dir, this.exploredColor);
+            this.exploreStep(row, col);
         });
 
         if (currKey === targetKey) {
@@ -381,7 +579,7 @@ class Maze {
 
             this.delayedExec(() => {
                 const [row, col] = this.keyToPosition(currKey);
-                this.paintStep(row, col, dir, this.exploredColor);
+                this.exploreStep(row, col);
             });
 
             if (currKey === targetKey) {
@@ -434,7 +632,7 @@ class Maze {
 
             this.delayedExec(() => {
                 const [row, col] = this.keyToPosition(currKey);
-                this.paintStep(row, col, dir, this.exploredColor);
+                this.exploreStep(row, col);
             });
 
             const neighbors = this.getNeighbors(currKey);
@@ -447,6 +645,7 @@ class Maze {
             }
 
             if (currKey in startVisited && currKey in endVisited) {
+                this.meetKey = currKey;
                 let startPath = [];
                 let endPath = [];
                 let startNode = currKey;
@@ -486,6 +685,7 @@ class Node {
         this.right = false;
         this.start = false;
         this.end = false;
+        this.inside = true; // inside the maze's outline; a round maze leaves its corners out
     }
 }
 
@@ -493,17 +693,23 @@ const getRandomIndex = (arr) => {
     return Math.floor(Math.random() * arr.length);
 };
 
-function updateStats(maze, path, solveTime, prefix) {
-    document.getElementById('explored-' + prefix).textContent = maze.nodesExplored;
-    // Count steps, not entries: depth-first search lists the start cell (with no
-    // direction) and the other two searches do not. Every search returns an
-    // array, empty when there is no route.
-    const steps = path.filter(([, dir]) => dir).length;
-    document.getElementById('path-' + prefix).textContent = steps;
-    document.getElementById('time-' + prefix).textContent = solveTime.toFixed(2) + 'ms';
-    document.getElementById('stats-' + prefix).classList.add('solved');
-    // Remove any previous winner highlight
+
+function setText(id, text) {
+    document.getElementById(id).textContent = text;
+}
+
+// A search's place on the board before it starts, and once it is done
+function resetStats(prefix) {
+    setText('explored-' + prefix, '0');
+    setText('time-' + prefix, 'searching…');
+    document.getElementById('stats-' + prefix).classList.remove('solved');
     document.querySelector('.card[data-algo="' + prefix + '"]').classList.remove('winner');
+}
+
+function updateStats(maze, solveTime, prefix) {
+    setText('explored-' + prefix, maze.nodesExplored);
+    setText('time-' + prefix, solveTime.toFixed(2) + 'ms');
+    document.getElementById('stats-' + prefix).classList.add('solved');
 }
 
 // Timing. One timed run is not enough: a search takes about a millisecond
@@ -549,169 +755,11 @@ function fastest(times) {
     return Object.keys(times).filter((prefix) => Number(times[prefix].toFixed(2)) === best);
 }
 
-// ---- Winner fireworks ----
-// A fireworks show for the fastest search. Rockets climb from the bottom of
-// the winning card and burst high over the page, each in two rings of square
-// sparks in the block colours. All of it moves the 8-bit way: on a slow tick,
-// snapped to a coarse pixel grid, with no easing, no rotation and no fading
-// (a spark shrinks by half, then is gone). Drawn on a throwaway canvas over
-// the whole window; nothing under reduced motion.
-const FIREWORK_COLORS = [
-    cssColor('--yellow', '#ffe11a'),
-    cssColor('--cyan', '#00a6d6'),
-    cssColor('--purple', '#9b3dff'),
-    cssColor('--green', '#22b14c'),
-];
-const FIREWORK_HEAD = cssColor('--text', '#ffffff');
-const FIREWORK_PX = 10;          // one spark "pixel", in CSS pixels
-const FIREWORK_TICK = 1000 / 15; // everything moves 15 times a second
-const FIREWORK_SHELLS = 6;       // rockets per show
-const FIREWORK_LAUNCH_GAP = 4;   // ticks between rockets
-const FIREWORK_RISE = 8;         // ticks a rocket climbs before it bursts
-const FIREWORK_LIFE = 18;        // ticks a spark lasts, at most
-const FIREWORK_TRAIL = 4;        // past positions a spark leaves behind it
-const FIREWORK_ORDER = [0, 3, 1, 4, 2, 5]; // which turn each rocket takes, left to right
-let fireworks = [];              // shows still playing, so a new run can clear them
-
-function clearFireworks() {
-    for (const show of fireworks) {
-        cancelAnimationFrame(show.frame);
-        show.canvas.remove();
-    }
-    fireworks = [];
-}
-
-function launchFireworks(card) {
-    if (typeof requestAnimationFrame !== 'function' || typeof document.createElement !== 'function') return;
-    if (typeof card.getBoundingClientRect !== 'function') return;
-    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const width = document.documentElement.clientWidth;
-    const height = document.documentElement.clientHeight;
-    if (width < FIREWORK_PX || height < FIREWORK_PX) return;
-    const rect = card.getBoundingClientRect();
-
-    // The canvas covers the window (style.css pins it there), so a shell can
-    // burst far outside the card and never add a scrollbar
-    const canvas = document.createElement('canvas');
-    canvas.className = 'fireworks';
-    canvas.setAttribute('aria-hidden', 'true');
-    canvas.width = width;
-    canvas.height = height;
-    document.body.appendChild(canvas);
-    const ctx = canvas.getContext('2d');
-
-    // Each rocket leaves a point on the card's bottom edge and climbs to a
-    // point fanned out above it, higher and lower by turns
-    const cardBottom = Math.min(rect.bottom, height);
-    const cardMiddle = (rect.left + rect.right) / 2;
-    const rockets = [];
-    for (let i = 0; i < FIREWORK_SHELLS; i++) {
-        const spread = (i + 0.5) / FIREWORK_SHELLS - 0.5;       // -0.5 to 0.5 across the card
-        const order = FIREWORK_ORDER[i % FIREWORK_ORDER.length]; // not left to right
-        const fromX = cardMiddle + spread * rect.width * 0.8;
-        const toX = Math.max(60, Math.min(width - 60, cardMiddle + spread * Math.max(rect.width * 2.2, 760)));
-        const toY = height * (i % 2 === 0 ? 0.16 : 0.34);
-        rockets.push({
-            launch: order * FIREWORK_LAUNCH_GAP,
-            fromX, fromY: cardBottom, toX, toY,
-            color: FIREWORK_COLORS[i % FIREWORK_COLORS.length],
-            inner: FIREWORK_COLORS[(i + 1) % FIREWORK_COLORS.length],
-        });
-    }
-
-    const sparks = [];
-    const ring = (x, y, count, speed, color, life) => {
-        for (let i = 0; i < count; i++) {
-            const angle = (i / count) * Math.PI * 2;
-            sparks.push({
-                x, y,
-                vx: Math.cos(angle) * speed,
-                vy: Math.sin(angle) * speed,
-                color, age: 0, life: life - (i % 3) * 2, trail: [],
-            });
-        }
-    };
-
-    const snap = (value) => Math.round(value / FIREWORK_PX) * FIREWORK_PX;
-    const block = (x, y, size, color) => {
-        ctx.fillStyle = color;
-        ctx.fillRect(snap(x), snap(y), size, size);
-        // The same light top-left edge the blocks have
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
-        ctx.fillRect(snap(x), snap(y), size, 2);
-        ctx.fillRect(snap(x), snap(y), 2, size);
-    };
-
-    const show = { canvas, frame: 0 };
-    fireworks.push(show);
-    const lastTick = (FIREWORK_SHELLS - 1) * FIREWORK_LAUNCH_GAP + FIREWORK_RISE + FIREWORK_LIFE;
-    const start = performance.now();
-    let drawn = -1;
-
-    const frame = (now) => {
-        const tick = Math.floor((now - start) / FIREWORK_TICK);
-        // Advance one tick at a time, so a slow frame cannot skip a burst
-        while (drawn < tick && drawn < lastTick) {
-            drawn++;
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-            for (const rocket of rockets) {
-                const age = drawn - rocket.launch;
-                if (age < 0 || age > FIREWORK_RISE) continue;
-                if (age === FIREWORK_RISE) {
-                    // The burst: a fast outer ring and a slower inner one
-                    ring(rocket.toX, rocket.toY, 24, 30, rocket.color, FIREWORK_LIFE);
-                    ring(rocket.toX, rocket.toY, 14, 15, rocket.inner, FIREWORK_LIFE - 3);
-                    continue;
-                }
-                // Still climbing: a white head with a tail of its colour behind it
-                const done = age / FIREWORK_RISE;
-                const x = rocket.fromX + (rocket.toX - rocket.fromX) * done;
-                const y = rocket.fromY + (rocket.toY - rocket.fromY) * done;
-                const stepX = (rocket.toX - rocket.fromX) / FIREWORK_RISE / 4;
-                const stepY = (rocket.toY - rocket.fromY) / FIREWORK_RISE / 4;
-                for (let i = Math.min(age * 4, 6); i >= 1; i--) {
-                    block(x - stepX * i, y - stepY * i, i > 3 ? FIREWORK_PX / 2 : FIREWORK_PX, rocket.color);
-                }
-                block(x, y, FIREWORK_PX, FIREWORK_HEAD);
-            }
-
-            for (const spark of sparks) {
-                if (spark.age > spark.life) continue;
-                spark.trail.unshift({ x: spark.x, y: spark.y });
-                if (spark.trail.length > FIREWORK_TRAIL) spark.trail.pop();
-                spark.x += spark.vx;
-                spark.y += spark.vy;
-                spark.vx *= 0.88;
-                spark.vy = spark.vy * 0.88 + 1.5; // drag, then gravity
-                spark.age++;
-                if (spark.age > spark.life) continue;
-                // A spark is a full block, then a half block for its last
-                // ticks; its trail is always half blocks, and dies first
-                const dying = spark.age > spark.life - 5;
-                if (!dying) {
-                    for (const past of spark.trail) block(past.x, past.y, FIREWORK_PX / 2, spark.color);
-                }
-                block(spark.x, spark.y, dying ? FIREWORK_PX / 2 : FIREWORK_PX, spark.color);
-            }
-        }
-        if (drawn >= lastTick) {
-            canvas.remove();
-            fireworks = fireworks.filter((other) => other !== show);
-            return;
-        }
-        show.frame = requestAnimationFrame(frame);
-    };
-    show.frame = requestAnimationFrame(frame);
-}
-
 function highlightWinner(times) {
     const winners = fastest(times);
     for (const prefix of winners) {
         const card = document.querySelector('.card[data-algo="' + prefix + '"]');
         card.classList.add('winner');
-        launchFireworks(card);
     }
     const time = times[winners[0]].toFixed(2) + 'ms';
     if (winners.length === 1) {
@@ -724,79 +772,110 @@ function highlightWinner(times) {
     }
 }
 
+
+// The overlay is redrawn every frame while anything on it moves, until all
+// three searches are drawn. Then one last frame, and the loop stops.
+let race = null;
+let runners = [];
+let overlayFrame = 0;
+let overlayStopAt = Infinity;
+
+// now is the frame's time; Infinity draws the final state, with nothing moving
+function drawOverlay(now) {
+    if (!race) return;
+    overlay.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+    drawThread(overlay, race.thread);
+    drawDisc(overlay, ...cellCentre(...race.start), START_RADIUS, COLORS.thread, COLORS.ink);
+    drawFinish(overlay, ...cellCentre(...race.end));
+    if (!Number.isFinite(now)) return;
+    for (const maze of runners) {
+        if (!maze.settled) maze.drawHeads(overlay, now);
+    }
+}
+
+function stopOverlay() {
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(overlayFrame);
+    overlayStopAt = Infinity;
+}
+
+function animateOverlay() {
+    if (typeof requestAnimationFrame !== 'function') return;
+    const frame = (now) => {
+        drawOverlay(now);
+        if (now >= overlayStopAt) return;
+        overlayFrame = requestAnimationFrame(frame);
+    };
+    overlayFrame = requestAnimationFrame(frame);
+}
+
 function runMaze() {
     // Stop the last maze's drawing, whether or not it has drawn anything yet
-    for (const delayedExec of [delayedExecDfs, delayedExecBfs, delayedExecBds]) {
-        if (delayedExec) delayedExec.cancel();
-    }
-    clearFireworks();
-
-    ctxDFS.clearRect(0, 0, canvasDFS.width, canvasDFS.height);
-    ctxBFS.clearRect(0, 0, canvasBFS.width, canvasBFS.height);
-    ctxBDS.clearRect(0, 0, canvasBDS.width, canvasBDS.height);
-
-    document.getElementById('stats-dfs').classList.remove('solved');
-    document.getElementById('stats-bfs').classList.remove('solved');
-    document.getElementById('stats-bds').classList.remove('solved');
+    for (const queue of queues) queue.cancel();
+    stopOverlay();
 
     // The button reads "Solving…" and the result line empties until all three finish drawing
     refresh.classList.add('busy');
     resultValue.textContent = '';
 
-    delayedExecDfs = makeDelayedExec(speed);
-    delayedExecBfs = makeDelayedExec(speed);
-    delayedExecBds = makeDelayedExec(speed);
-
-    let mazeDFS = new Maze(40, ctxDFS, delayedExecDfs);
-    mazeDFS.generate();
-    let mazeBFS = Maze.clone(mazeDFS, ctxBFS, delayedExecBfs);
-    let mazeBDS = Maze.clone(mazeDFS, ctxBDS, delayedExecBds);
-
-    mazeDFS.exploredColor = COLORS.explored.dfs;
-    mazeBFS.exploredColor = COLORS.explored.bfs;
-    mazeBDS.exploredColor = COLORS.explored.bds;
-
-    mazeDFS.paint();
-    mazeBFS.paint();
-    mazeBDS.paint();
+    queues = ALGOS.map(() => makeDelayedExec(speed));
+    const first = new Maze(MAZE_SIZE, ctx, queues[0], { round: true });
+    first.generate();
+    first.startFarthest();
+    const mazes = [first, Maze.clone(first, ctx, queues[1]), Maze.clone(first, ctx, queues[2])];
+    race = { owner: new Map(), thread: [], start: first.start, end: first.end };
+    ALGOS.forEach((algo, i) => mazes[i].show(algo, race));
+    runners = mazes;
+    first.paint();
 
     // Each search runs once to fill its drawing queue and count what it
     // explored, then is timed separately with drawing switched off.
-    let dfsPath = mazeDFS.depthFirstSearch();
-    let bfsPath = mazeBFS.breadthFirstSearch();
-    let bdsPath = mazeBDS.bidirectionalSearch();
+    const paths = {
+        dfs: mazes[0].depthFirstSearch(),
+        bfs: mazes[1].breadthFirstSearch(),
+        bds: mazes[2].bidirectionalSearch(),
+    };
+    const times = {
+        dfs: timeSearch(mazes[0], 'depthFirstSearch'),
+        bfs: timeSearch(mazes[1], 'breadthFirstSearch'),
+        bds: timeSearch(mazes[2], 'bidirectionalSearch'),
+    };
 
-    const dfsTime = timeSearch(mazeDFS, 'depthFirstSearch');
-    const bfsTime = timeSearch(mazeBFS, 'breadthFirstSearch');
-    const bdsTime = timeSearch(mazeBDS, 'bidirectionalSearch');
-
-    updateStats(mazeDFS, dfsPath, dfsTime, 'dfs');
-    updateStats(mazeBFS, bfsPath, bfsTime, 'bfs');
-    updateStats(mazeBDS, bdsPath, bdsTime, 'bds');
-
-    mazeDFS.paintCorrectPath(dfsPath, COLORS.route);
-    mazeBFS.paintCorrectPath(bfsPath, COLORS.route);
-    mazeBDS.paintCorrectPath(bdsPath, COLORS.route);
-
-    // With reduced motion each maze appears in its final state at once
-    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        delayedExecDfs.flush();
-        delayedExecBfs.flush();
-        delayedExecBds.flush();
+    // The board counts each search's steps as they are drawn; when a search
+    // is done its front leaves and its numbers are filled in
+    for (const maze of mazes) {
+        const algo = maze.algo;
+        resetStats(algo);
+        maze.onStep = (count) => setText('explored-' + algo, count);
+        maze.delayedExec(() => {
+            maze.settle();
+            updateStats(maze, times[algo], algo);
+        });
     }
 
-    // Highlight winner after all animation queues drain
+    // Every search takes one step per tick, so the one with the fewest steps
+    // reaches the Minotaur first, and lays Ariadne's thread back to the way in
+    const leader = mazes.reduce((best, maze) => (maze.nodesExplored < best.nodesExplored ? maze : best));
+    leader.layThread(paths[leader.algo]);
+
+    // With reduced motion the race appears in its final state at once
+    if (prefersReducedMotion()) {
+        while (queues.map((queue) => queue.step()).some(Boolean));
+        drawOverlay(Infinity);
+    } else {
+        animateOverlay();
+    }
+
+    // Name the winner after all three drawing queues drain
     let drained = 0;
     const onAllDrained = () => {
         drained++;
-        if (drained === 3) {
-            highlightWinner({ dfs: dfsTime, bfs: bfsTime, bds: bdsTime });
+        if (drained === ALGOS.length) {
+            highlightWinner(times);
             refresh.classList.remove('busy');
+            overlayStopAt = performance.now();
         }
     };
-    delayedExecDfs.onDrain(onAllDrained);
-    delayedExecBfs.onDrain(onAllDrained);
-    delayedExecBds.onDrain(onAllDrained);
+    for (const queue of queues) queue.onDrain(onAllDrained);
 }
 
 // Initial run

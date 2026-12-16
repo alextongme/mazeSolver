@@ -26,6 +26,9 @@ function makeCanvasContext() {
         lineTo: noop,
         arc: noop,
         fill: noop,
+        stroke: noop,
+        translate: noop,
+        scale: noop,
     };
 }
 
@@ -67,6 +70,8 @@ function loadScript(options = {}) {
         clearInterval: (id) => {
             cleared.push(id);
         },
+        // The figures are built from SVG path strings; nothing reads them back
+        Path2D: class Path2D {},
     });
 
     if (options.matchMedia) context.matchMedia = options.matchMedia;
