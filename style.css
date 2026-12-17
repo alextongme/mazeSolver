@@ -113,8 +113,8 @@ body {
     font-family: var(--font-display);
 }
 
-/* On a narrow window the scene itself is not shown: the two figures down
-   the sides of the screen are drawn from it */
+/* On a narrow window the scene itself is not shown: the two figures under
+   the title are drawn from it */
 .scene {
     position: absolute;
     width: 0;
@@ -441,72 +441,19 @@ h2 {
     }
 }
 
-/* ---- NARROW WINDOWS: one column between the two figures, who stand
-   either side of the screen the whole height of it, cropped at its edges.
-   The column scrolls; the figures stay. ---- */
+/* ---- NARROW WINDOWS: one column. Under the title the two figures face
+   each other on one strip of ground, drawn from the scene above, and the
+   three cups follow down the page. ---- */
 .stage {
-    /* How much of the screen's width each figure keeps to itself, and how far
-       the cups reach out over the figures */
-    --side: min(30vw, 34vh);
-    --reach: min(10vw, 60px);
+    /* The space either side of the column, which is at most 520px wide */
+    --pad: max(1.25rem, 50vw - 260px);
     position: relative;
     z-index: 1;
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
     margin: 0 auto;
-    padding: 1.25rem max(var(--side), 50% - 260px) 0;
-}
-
-.flank {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    overflow: hidden;
-}
-
-/* Each figure is the full height of the screen, in a strip down its side.
-   The strip's inner edge cuts the figure at the front of the face and the
-   front foot, so what shows is the profile from horns to heel. */
-.flank-side {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: var(--side);
-    overflow: hidden;
-}
-
-.flank-left {
-    left: 0;
-    -webkit-mask-image: linear-gradient(to left, transparent, #000 18px);
-    mask-image: linear-gradient(to left, transparent, #000 18px);
-}
-
-.flank-right {
-    right: 0;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 18px);
-    mask-image: linear-gradient(to right, transparent, #000 18px);
-}
-
-.flank-side svg {
-    position: absolute;
-    top: 0;
-    height: 100%;
-    aspect-ratio: 390 / 745;
-    overflow: visible;
-}
-
-/* The cut falls just past the tip of each face: 115 units in front of the
-   Minotaur's snout and 180 in front of Theseus' nose lie beyond it */
-.flank-left svg { right: calc(-115 / 745 * 100vh); right: calc(-115 / 745 * 100dvh); }
-.flank-right svg { left: calc(-180 / 745 * 100vh); left: calc(-180 / 745 * 100dvh); }
-
-.masthead,
-.race,
-.footer {
-    position: relative;
-    z-index: 1;
+    padding: 1.25rem var(--pad) 0;
 }
 
 .masthead {
@@ -514,6 +461,20 @@ h2 {
     flex-direction: column;
     gap: 1rem;
     text-align: center;
+}
+
+/* The pair runs the full width of the screen, and is never more than a bit
+   under half its height, so the first cup still shows below it */
+.duel {
+    display: block;
+    width: auto;
+    height: min(44vh, 100vw * 766 / 725);
+    height: min(44dvh, 100vw * 766 / 725);
+    margin: 0 calc(-1 * var(--pad));
+}
+
+.duel-ground {
+    fill: var(--glaze);
 }
 
 .back-link {
@@ -586,14 +547,14 @@ button {
 }
 
 .lane .tondo {
-    width: calc(100% + 2 * var(--reach));
-    margin: 0.35rem calc(-1 * var(--reach)) 0;
+    width: 100%;
+    margin-top: 0.35rem;
 }
 
 .footer {
     display: flex;
     justify-content: center;
-    margin: 0.5rem calc(-1 * var(--side)) 0;
+    margin: 0.5rem calc(-1 * var(--pad)) 0;
     padding: 1.1rem 0 0.6rem;
     background: var(--meander) 0 4px / auto 22px repeat-x, var(--glaze);
 }
@@ -639,11 +600,10 @@ button {
         text-align: left;
     }
 
-    .flank {
+    .duel {
         display: none;
     }
 
-    .masthead,
     .race,
     .footer {
         z-index: auto;
@@ -721,23 +681,44 @@ button {
         font-size: max(11.5px, calc(15 * var(--u)));
     }
 
-    /* Three lanes between the figures, each a search's name and numbers
-       over its own cup */
+    /* Three cups between the figures, in a triangle: depth-first and
+       breadth-first side by side, bidirectional centred below and nested up
+       between them. Each cup is 190 units across, 10 apart. The top two
+       carry their name and numbers above them, the bottom one below. */
     .race {
         position: absolute;
-        left: calc(394 * var(--u));
-        top: calc(338 * var(--u));
-        width: calc(692 * var(--u));
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        column-gap: calc(8 * var(--u));
+        left: calc(525 * var(--u));
+        top: calc(321 * var(--u));
+        width: calc(390 * var(--u));
+        height: calc(364 * var(--u));
         font-size: max(11px, calc(15 * var(--u)));
     }
 
     .lane {
+        position: absolute;
+        width: calc(190 * var(--u));
         font-size: inherit;
         gap: calc(2 * var(--u));
         line-height: 1.15;
+    }
+
+    .lane[data-algo="dfs"] {
+        left: 0;
+        bottom: calc(174 * var(--u));
+    }
+
+    .lane[data-algo="bfs"] {
+        right: 0;
+        bottom: calc(174 * var(--u));
+    }
+
+    .lane[data-algo="bds"] {
+        left: calc(100 * var(--u));
+        top: calc(173.2 * var(--u));
+    }
+
+    .card-header {
+        row-gap: 0;
     }
 
     h2 {
@@ -750,8 +731,14 @@ button {
     }
 
     .lane .tondo {
-        width: 100%;
-        margin: calc(14 * var(--u)) 0 0;
+        margin: calc(10 * var(--u)) 0 0;
+    }
+
+    /* Under the bottom cup the line kept for "fastest" comes first, so it
+       already spaces the name off the cup */
+    .lane[data-algo="bds"] .tondo {
+        order: -1;
+        margin: 0 0 calc(4 * var(--u));
     }
 
     .footer {

@@ -39,6 +39,14 @@
                 <p class="lede">Three search algorithms race <br class="wide-break">through the same labyrinth.</p>
             </div>
 
+            <!-- On a narrow window the two figures face each other here,
+                 drawn from the scene above -->
+            <svg class="duel" viewBox="50 66 725 766" aria-hidden="true" focusable="false">
+                <rect class="duel-ground" x="-2000" y="798" width="5000" height="36"/>
+                <use href="#minotaur"/>
+                <use href="#theseus" x="-585"/>
+            </svg>
+
             <section class="controls" aria-label="Controls">
                 <div class="control-head">
                     <label class="control-label" for="myRange">Animation delay</label>
@@ -55,9 +63,9 @@
         </header>
 
         <main class="race">
-            <!-- Three cups, one per search, side by side. All three hold the
-                 same labyrinth, so what differs is how each search explores
-                 it. Each cup sits under its own name and numbers. -->
+            <!-- Three cups, one per search. All three hold the same
+                 labyrinth, so what differs is how each search explores it.
+                 Each cup goes with its own name and numbers. -->
             <article class="lane card" data-algo="dfs">
                 <div class="card-header">
                     <span class="swatch" aria-hidden="true"></span>
@@ -128,13 +136,6 @@
 
             <p class="visually-hidden" aria-live="polite" aria-atomic="true">Fastest: <span id="result-value"></span></p>
         </main>
-
-        <!-- On a narrow window the two figures stand either side of the page,
-             the full height of the screen, drawn from the scene above -->
-        <div class="flank" aria-hidden="true">
-            <div class="flank-side flank-left"><svg viewBox="80 60 390 745"><use href="#minotaur"/></svg></div>
-            <div class="flank-side flank-right"><svg viewBox="970 60 390 745"><use href="#theseus"/></svg></div>
-        </div>
 
         <footer class="footer">
         <span class="footer-icons">
