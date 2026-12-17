@@ -796,11 +796,13 @@ button {
         animation: wheel 11s ease-in-out infinite alternate;
     }
 
-    /* The figures breathe and shift their weight, rocking a little on their
-       feet, and the clew of thread swings from Theseus' hand */
+    /* THE FIGURES. Each is jointed: every body part is a group named for its
+       joint (m- for the Minotaur, t- for Theseus), and its pivot, the joint
+       itself, is set on the group in the scene's markup. Each part's outline,
+       glaze and incised lines carry the same class, so they move as one.
+       Both figures rock a little on their feet and breathe. */
     .sway {
-        transform-box: fill-box;
-        transform-origin: 50% 100%;
+        transform-origin: 240px 796px;
         animation: sway 5.2s ease-in-out infinite alternate;
     }
 
@@ -809,10 +811,45 @@ button {
         animation-delay: -2.4s;
     }
 
+    /* The Minotaur: lowers his horns and tosses his head, flicks an ear,
+       blinks, swishes his tail, weighs the ball in his raised hand, keeps
+       the other on his hip, and every so often paws the ground */
+    .m-torso { animation: breathe 4.6s ease-in-out infinite alternate; }
+    .m-head { animation: m-head 7s ease-in-out infinite; }
+    .m-ear { animation: m-ear 4.4s ease-in-out infinite; }
+    .m-eye { animation: blink 5.3s linear infinite; }
+    .m-tail { animation: m-tail 3.4s ease-in-out infinite alternate; }
+    .m-tail-tip { animation: m-tail-tip 3.4s ease-in-out -1.2s infinite alternate; }
+    .m-arm-b { animation: m-arm-b 5.6s ease-in-out infinite alternate; }
+    .m-fore-b { animation: m-fore-b 5.6s ease-in-out infinite alternate; }
+    .m-hand-b { animation: m-hand-b 2.8s ease-in-out infinite alternate; }
+    .m-arm-f { animation: m-arm-f 4.2s ease-in-out infinite alternate; }
+    .m-fore-f { animation: m-fore-f 2.1s ease-in-out infinite alternate; }
+    .m-hand-f { animation: m-hand-f 2.1s ease-in-out -0.6s infinite alternate; }
+    .m-thigh { animation: m-thigh 9.5s ease-in-out infinite; }
+    .m-shin { animation: m-shin 9.5s ease-in-out infinite; }
+    .m-hoof { animation: m-hoof 9.5s ease-in-out infinite; }
+
+    /* Theseus: looks up and down, blinks, swings the arm with the clew,
+       whose thread follows the ball and stays on the ground, and now and
+       then raises his sword and turns the blade. His kilt sways. */
+    .t-torso { animation: breathe 5.1s ease-in-out -1.8s infinite alternate; }
+    .t-skirt { animation: t-skirt 3.6s ease-in-out infinite alternate; }
+    .t-head { animation: t-head 7.8s ease-in-out infinite; }
+    .t-eye { animation: blink 6.2s linear -2.5s infinite; }
+    .t-arm-b { animation: t-arm-b 5.9s ease-in-out infinite alternate; }
+    .t-fore-b { animation: t-fore-b 5.9s ease-in-out infinite alternate; }
+    .t-hand-b { animation: t-hand-b 5.9s ease-in-out infinite alternate; }
+    .t-arm-f { animation: t-arm-f 8.6s ease-in-out infinite; }
+    .t-fore-f { animation: t-fore-f 8.6s ease-in-out infinite; }
+    .t-hand-f { animation: t-hand-f 8.6s ease-in-out infinite; }
+
+    /* The thread is pinned where it lies on the ground and leans to keep
+       its top under the ball: the same clock as the arm, and the lean that
+       matches how far the arm carries the ball */
     .clew {
-        transform-box: fill-box;
-        transform-origin: 50% 0;
-        animation: swing 3.3s ease-in-out infinite alternate;
+        transform-origin: 110px 830px;
+        animation: clew 5.9s ease-in-out infinite alternate;
     }
 }
 
@@ -821,9 +858,104 @@ button {
     to { transform: rotate(0.7deg) scale(1, 1.01); }
 }
 
-@keyframes swing {
-    from { transform: skewX(-7deg); }
-    to { transform: skewX(7deg); }
+/* The chest rises and the shoulders lift */
+@keyframes breathe {
+    from { transform: rotate(0.5deg) scale(1, 1); }
+    to { transform: rotate(-1deg) scale(1.012, 1.025); }
+}
+
+@keyframes blink {
+    0%, 94%, 100% { transform: scale(1, 1); }
+    97% { transform: scale(1, 0.1); }
+}
+
+@keyframes m-head {
+    0%, 100% { transform: rotate(0deg); }
+    30%, 48% { transform: rotate(4deg); }
+    72% { transform: rotate(-2.5deg); }
+}
+
+@keyframes m-ear {
+    0%, 82%, 100% { transform: rotate(0deg); }
+    86% { transform: rotate(14deg); }
+    90% { transform: rotate(-6deg); }
+    94% { transform: rotate(9deg); }
+}
+
+@keyframes m-tail { from { transform: rotate(-6deg); } to { transform: rotate(7deg); } }
+@keyframes m-tail-tip { from { transform: rotate(-16deg); } to { transform: rotate(14deg); } }
+
+/* The hand on the hip: the upper arm and forearm turn against each other,
+   so the fist stays near the hip */
+@keyframes m-arm-b { from { transform: rotate(-1.5deg); } to { transform: rotate(2deg); } }
+@keyframes m-fore-b { from { transform: rotate(2deg); } to { transform: rotate(-3deg); } }
+@keyframes m-hand-b { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+
+@keyframes m-arm-f { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes m-fore-f { from { transform: rotate(-7deg); } to { transform: rotate(5deg); } }
+@keyframes m-hand-f { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+
+/* Pawing: the knee comes forward and up, the hoof lifts, strikes, and is
+   drawn back, twice, then the leg stands */
+@keyframes m-thigh {
+    0%, 70%, 96%, 100% { transform: rotate(0deg); }
+    75%, 85% { transform: rotate(-10deg); }
+    80%, 90% { transform: rotate(-2deg); }
+}
+
+@keyframes m-shin {
+    0%, 70%, 96%, 100% { transform: rotate(0deg); }
+    75%, 85% { transform: rotate(24deg); }
+    80%, 90% { transform: rotate(3deg); }
+}
+
+@keyframes m-hoof {
+    0%, 70%, 80%, 90%, 96%, 100% { transform: rotate(0deg); }
+    75%, 85% { transform: rotate(-12deg); }
+}
+
+@keyframes t-skirt { from { transform: rotate(-1.8deg); } to { transform: rotate(1.8deg); } }
+
+@keyframes t-head {
+    0%, 100% { transform: rotate(0deg); }
+    32%, 46% { transform: rotate(-3deg); }
+    70% { transform: rotate(2deg); }
+}
+
+@keyframes t-arm-b { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes t-fore-b { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes t-hand-b { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+
+/* Matches the arm above: the ball moves 21.6 units one way and 21.4 the
+   other, and the thread's top is 348 units above its end */
+@keyframes clew { from { transform: skewX(-3.55deg); } to { transform: skewX(3.52deg); } }
+
+/* The sword arm shifts its grip, then lifts the blade, turns it, and
+   lowers it again */
+@keyframes t-arm-f {
+    0%, 100% { transform: rotate(0deg); }
+    22% { transform: rotate(1.5deg); }
+    44% { transform: rotate(-1deg); }
+    62% { transform: rotate(0.5deg); }
+    70%, 78% { transform: rotate(-7deg); }
+    88% { transform: rotate(1deg); }
+}
+
+@keyframes t-fore-f {
+    0%, 62%, 100% { transform: rotate(0deg); }
+    33% { transform: rotate(-2deg); }
+    70% { transform: rotate(-10deg); }
+    78% { transform: rotate(-6deg); }
+    88% { transform: rotate(2deg); }
+}
+
+@keyframes t-hand-f {
+    0%, 62%, 100% { transform: rotate(0deg); }
+    28% { transform: rotate(3deg); }
+    70% { transform: rotate(-4deg); }
+    74% { transform: rotate(8deg); }
+    78% { transform: rotate(-6deg); }
+    88% { transform: rotate(0deg); }
 }
 
 @keyframes turn {
