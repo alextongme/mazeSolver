@@ -1,12 +1,8 @@
-const mazeCanvas = document.getElementById('maze');
-const overlayCanvas = document.getElementById('overlay');
 const refresh = document.getElementById('refresh');
 const slider = document.getElementById('myRange');
 const speedDisplay = document.getElementById('speed-display');
 const resultValue = document.getElementById('result-value');
 
-const ctx = mazeCanvas.getContext('2d');
-const overlay = overlayCanvas.getContext('2d');
 
 // A drawing queue: a timer plays it back one step per tick. cancel() stops it
 // for good, even before its first tick, and drops what it had not drawn.
@@ -60,21 +56,26 @@ let queues = [];
 
 // The labyrinth is a circle cut from a MAZE_SIZE by MAZE_SIZE grid of cells,
 // with the Minotaur at its centre and the way in on its rim. It is painted
-// the way a vase painter would: walls are lines of glaze on the clay. All
-// three searches run in the one maze at once, and a cell takes the colour of
-// the first search to reach it: black glaze, added red or added white. A
+// the way a vase painter would: walls are lines of glaze on the clay. Each
+// search has a cup of its own holding the same labyrinth, and paints the
+// cells it reaches in its colour: black glaze, added red or added white. A
 // wall between two cells of black glaze is incised, cut back to the clay.
-const MAZE_SIZE = 35;
+const MAZE_SIZE = 25;
 const CELL = 28;                // a cell's width on the canvas
 const PAD = CELL / 2;           // room round the maze for the walls' width
 const CANVAS_SIZE = MAZE_SIZE * CELL + 2 * PAD;
 
-// Two canvases. The lower one holds the walls and the painted cells. The
-// overlay, redrawn every frame, holds what sits on top of them: the thread,
-// the start and finish, and the searches' fronts.
-for (const canvas of [mazeCanvas, overlayCanvas]) {
-    canvas.width = CANVAS_SIZE;
-    canvas.height = CANVAS_SIZE;
+// Two canvases per search. The lower one holds the walls and the painted
+// cells. The overlay, redrawn every frame, holds what sits on top of them:
+// the thread, the start and finish, and the search's front.
+const CUPS = {};
+for (const algo of ['dfs', 'bfs', 'bds']) {
+    const canvases = [document.getElementById('maze-' + algo), document.getElementById('overlay-' + algo)];
+    for (const canvas of canvases) {
+        canvas.width = CANVAS_SIZE;
+        canvas.height = CANVAS_SIZE;
+    }
+    CUPS[algo] = { ctx: canvases[0].getContext('2d'), overlay: canvases[1].getContext('2d') };
 }
 
 // The maze uses the palette in style.css (the --maze-* custom properties), so
@@ -110,12 +111,12 @@ const BULL_FACE = {
     ear: new Path2D('M60 80C42 70 26 76 18 90C36 98 50 96 62 90Z'),
     head: new Path2D('M60 62C78 50 122 50 140 62C150 86 140 120 128 146C124 166 112 178 100 178C88 178 76 166 72 146C60 120 50 86 60 62Z'),
 };
-// Sizes in cells. A cell is only about 10px wide on screen, so the markers
+// Sizes in cells. A cell is only about 7px wide on screen, so the markers
 // and fronts are drawn larger than a cell, each on a disc that lifts it off
 // the maze.
-const START_RADIUS = 0.55;
+const START_RADIUS = 0.7;
 const FINISH_RADIUS = 1.45;
-const FRONT_RADIUS = 0.8;
+const FRONT_RADIUS = 1.05;
 const RING_WIDTH = 0.26;
 
 // The thread: added white with a glaze edge, narrower than a corridor
@@ -773,23 +774,21 @@ function highlightWinner(times) {
 }
 
 
-// The overlay is redrawn every frame while anything on it moves, until all
-// three searches are drawn. Then one last frame, and the loop stops.
-let race = null;
+// The overlays are redrawn every frame while anything on them moves, until
+// all three searches are drawn. Then one last frame, and the loop stops.
 let runners = [];
 let overlayFrame = 0;
 let overlayStopAt = Infinity;
 
 // now is the frame's time; Infinity draws the final state, with nothing moving
 function drawOverlay(now) {
-    if (!race) return;
-    overlay.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
-    drawThread(overlay, race.thread);
-    drawDisc(overlay, ...cellCentre(...race.start), START_RADIUS, COLORS.thread, COLORS.ink);
-    drawFinish(overlay, ...cellCentre(...race.end));
-    if (!Number.isFinite(now)) return;
     for (const maze of runners) {
-        if (!maze.settled) maze.drawHeads(overlay, now);
+        const overlay = CUPS[maze.algo].overlay;
+        overlay.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
+        drawThread(overlay, maze.race.thread);
+        drawDisc(overlay, ...cellCentre(...maze.start), START_RADIUS, COLORS.thread, COLORS.ink);
+        drawFinish(overlay, ...cellCentre(...maze.end));
+        if (Number.isFinite(now) && !maze.settled) maze.drawHeads(overlay, now);
     }
 }
 
@@ -818,14 +817,15 @@ function runMaze() {
     resultValue.textContent = '';
 
     queues = ALGOS.map(() => makeDelayedExec(speed));
-    const first = new Maze(MAZE_SIZE, ctx, queues[0], { round: true });
+    const first = new Maze(MAZE_SIZE, CUPS.dfs.ctx, queues[0], { round: true });
     first.generate();
     first.startFarthest();
-    const mazes = [first, Maze.clone(first, ctx, queues[1]), Maze.clone(first, ctx, queues[2])];
-    race = { owner: new Map(), thread: [], start: first.start, end: first.end };
-    ALGOS.forEach((algo, i) => mazes[i].show(algo, race));
+    const mazes = [first, Maze.clone(first, CUPS.bfs.ctx, queues[1]), Maze.clone(first, CUPS.bds.ctx, queues[2])];
+    ALGOS.forEach((algo, i) => {
+        mazes[i].show(algo, { owner: new Map(), thread: [] });
+        mazes[i].paint();
+    });
     runners = mazes;
-    first.paint();
 
     // Each search runs once to fill its drawing queue and count what it
     // explored, then is timed separately with drawing switched off.
@@ -840,22 +840,18 @@ function runMaze() {
         bds: timeSearch(mazes[2], 'bidirectionalSearch'),
     };
 
-    // The board counts each search's steps as they are drawn; when a search
-    // is done its front leaves and its numbers are filled in
+    // Each card counts its search's steps as they are drawn. When a search
+    // reaches the Minotaur its front leaves, it lays Ariadne's thread back to
+    // the way in, and its numbers are filled in. Every search takes one step
+    // per tick, so the one with the fewest steps finishes first.
     for (const maze of mazes) {
         const algo = maze.algo;
         resetStats(algo);
         maze.onStep = (count) => setText('explored-' + algo, count);
-        maze.delayedExec(() => {
-            maze.settle();
-            updateStats(maze, times[algo], algo);
-        });
+        maze.delayedExec(() => maze.settle());
+        maze.layThread(paths[algo]);
+        maze.delayedExec(() => updateStats(maze, times[algo], algo));
     }
-
-    // Every search takes one step per tick, so the one with the fewest steps
-    // reaches the Minotaur first, and lays Ariadne's thread back to the way in
-    const leader = mazes.reduce((best, maze) => (maze.nodesExplored < best.nodesExplored ? maze : best));
-    leader.layThread(paths[leader.algo]);
 
     // With reduced motion the race appears in its final state at once
     if (prefersReducedMotion()) {

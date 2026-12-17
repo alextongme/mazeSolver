@@ -3,9 +3,9 @@
 [![CI](https://github.com/alextongme/mazeSolver/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/alextongme/mazeSolver/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
 
-Three search algorithms race through the same randomly generated labyrinth at the same time, so you can watch how
-differently each one explores before it reaches the centre. The page is painted like a Greek vase: the Minotaur and
-Theseus stand either side of the labyrinth, and the name is the labrys, the double axe of Minoan Crete that the word
+Three search algorithms race through the same randomly generated labyrinth at the same time, each in a cup of its own,
+so you can watch side by side how differently each one explores before it reaches the centre. The page is painted like
+a Greek vase: the Minotaur and Theseus stand either side of the three cups, and the name is the labrys, the double axe of Minoan Crete that the word
 labyrinth is often traced to.
 
 **Live demo: [alextong.me/labrys](https://alextong.me/labrys?utm_source=github&utm_medium=bio&utm_campaign=evergreen&utm_content=footer)**
@@ -14,13 +14,15 @@ labyrinth is often traced to.
 
 ## What it does
 
-- Builds a new round labyrinth on every load and every click of **Generate maze**: a circle of 949 cells cut from a
-  35 by 35 grid, with the Minotaur at the centre and the way in on the rim, at the cell farthest from the centre.
-- Runs depth-first search, breadth-first search and bidirectional breadth-first search through that one labyrinth at
-  the same time, one step each per tick.
-- Paints each cell in the colour of the first search to reach it: black glaze for depth-first, added red for
+- Builds a new round labyrinth on every load and every click of **Generate maze**: a circle of 481 cells cut from a
+  25 by 25 grid, with the Minotaur at the centre and the way in on the rim, at the cell farthest from the centre.
+- Copies that labyrinth into three cups, side by side, and runs depth-first search, breadth-first search and
+  bidirectional breadth-first search, one in each cup, at the same time, one step each per tick.
+- Paints the cells each search reaches in its own colour: black glaze for depth-first, added red for
   breadth-first and added white for bidirectional. A wall between two black cells is incised back to the clay.
-- The first search to reach the Minotaur lays Ariadne's thread, the route from the way in to the centre.
+- Each search, once it reaches the Minotaur, lays Ariadne's thread, the route from the way in to the centre.
+- On a phone the Minotaur and Theseus stand either side of the screen, its full height, and the three cups sit in a
+  column between them. Both figures breathe and sway, and the clew of thread swings from Theseus' hand.
 - The race board counts each search's explored cells as they are drawn, then shows the time it took. The fastest
   search is marked "fastest", and searches whose times read the same share the mark as a tie.
 - An **Animation delay** slider (0 to 50 ms a step) slows the drawing down for the next maze, so the order of exploration is easy to follow.
@@ -54,7 +56,7 @@ all three searches end on the same route, and what differs is how much of the ma
 
 Each search runs once to completion and pushes one drawing step per explored cell onto its own queue. Three timers
 play the queues back together, one step each per tick, so the race on screen is a race in steps: the search that
-looked at the fewest cells reaches the Minotaur first. A cell keeps the colour of the first search to paint it. The
+looked at the fewest cells reaches the Minotaur first. The
 animation delay never changes the result.
 
 ### Timing
