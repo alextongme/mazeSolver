@@ -113,8 +113,8 @@ body {
     font-family: var(--font-display);
 }
 
-/* On a narrow window the scene itself is not shown: the two figures down
-   the sides of the screen are drawn from it */
+/* On a narrow window the scene itself is not shown: the two figures under
+   the title are drawn from it */
 .scene {
     position: absolute;
     width: 0;
@@ -441,72 +441,19 @@ h2 {
     }
 }
 
-/* ---- NARROW WINDOWS: one column between the two figures, who stand
-   either side of the screen the whole height of it, cropped at its edges.
-   The column scrolls; the figures stay. ---- */
+/* ---- NARROW WINDOWS: one column. Under the title the two figures face
+   each other on one strip of ground, drawn from the scene above, and the
+   three cups follow down the page. ---- */
 .stage {
-    /* How much of the screen's width each figure keeps to itself, and how far
-       the cups reach out over the figures */
-    --side: min(30vw, 34vh);
-    --reach: min(10vw, 60px);
+    /* The space either side of the column, which is at most 520px wide */
+    --pad: max(1.25rem, 50vw - 260px);
     position: relative;
     z-index: 1;
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
     margin: 0 auto;
-    padding: 1.25rem max(var(--side), 50% - 260px) 0;
-}
-
-.flank {
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    overflow: hidden;
-}
-
-/* Each figure is the full height of the screen, in a strip down its side.
-   The strip's inner edge cuts the figure at the front of the face and the
-   front foot, so what shows is the profile from horns to heel. */
-.flank-side {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: var(--side);
-    overflow: hidden;
-}
-
-.flank-left {
-    left: 0;
-    -webkit-mask-image: linear-gradient(to left, transparent, #000 18px);
-    mask-image: linear-gradient(to left, transparent, #000 18px);
-}
-
-.flank-right {
-    right: 0;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 18px);
-    mask-image: linear-gradient(to right, transparent, #000 18px);
-}
-
-.flank-side svg {
-    position: absolute;
-    top: 0;
-    height: 100%;
-    aspect-ratio: 390 / 745;
-    overflow: visible;
-}
-
-/* The cut falls just past the tip of each face: 115 units in front of the
-   Minotaur's snout and 180 in front of Theseus' nose lie beyond it */
-.flank-left svg { right: calc(-115 / 745 * 100vh); right: calc(-115 / 745 * 100dvh); }
-.flank-right svg { left: calc(-180 / 745 * 100vh); left: calc(-180 / 745 * 100dvh); }
-
-.masthead,
-.race,
-.footer {
-    position: relative;
-    z-index: 1;
+    padding: 1.25rem var(--pad) 0;
 }
 
 .masthead {
@@ -514,6 +461,20 @@ h2 {
     flex-direction: column;
     gap: 1rem;
     text-align: center;
+}
+
+/* The pair runs the full width of the screen, and is never more than a bit
+   under half its height, so the first cup still shows below it */
+.duel {
+    display: block;
+    width: auto;
+    height: min(44vh, 100vw * 766 / 725);
+    height: min(44dvh, 100vw * 766 / 725);
+    margin: 0 calc(-1 * var(--pad));
+}
+
+.duel-ground {
+    fill: var(--glaze);
 }
 
 .back-link {
@@ -586,14 +547,14 @@ button {
 }
 
 .lane .tondo {
-    width: calc(100% + 2 * var(--reach));
-    margin: 0.35rem calc(-1 * var(--reach)) 0;
+    width: 100%;
+    margin-top: 0.35rem;
 }
 
 .footer {
     display: flex;
     justify-content: center;
-    margin: 0.5rem calc(-1 * var(--side)) 0;
+    margin: 0.5rem calc(-1 * var(--pad)) 0;
     padding: 1.1rem 0 0.6rem;
     background: var(--meander) 0 4px / auto 22px repeat-x, var(--glaze);
 }
@@ -639,11 +600,10 @@ button {
         text-align: left;
     }
 
-    .flank {
+    .duel {
         display: none;
     }
 
-    .masthead,
     .race,
     .footer {
         z-index: auto;
@@ -721,23 +681,44 @@ button {
         font-size: max(11.5px, calc(15 * var(--u)));
     }
 
-    /* Three lanes between the figures, each a search's name and numbers
-       over its own cup */
+    /* Three cups between the figures, in a triangle: depth-first and
+       breadth-first side by side, bidirectional centred below and nested up
+       between them. Each cup is 190 units across, 10 apart. The top two
+       carry their name and numbers above them, the bottom one below. */
     .race {
         position: absolute;
-        left: calc(394 * var(--u));
-        top: calc(338 * var(--u));
-        width: calc(692 * var(--u));
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        column-gap: calc(8 * var(--u));
+        left: calc(525 * var(--u));
+        top: calc(321 * var(--u));
+        width: calc(390 * var(--u));
+        height: calc(364 * var(--u));
         font-size: max(11px, calc(15 * var(--u)));
     }
 
     .lane {
+        position: absolute;
+        width: calc(190 * var(--u));
         font-size: inherit;
         gap: calc(2 * var(--u));
         line-height: 1.15;
+    }
+
+    .lane[data-algo="dfs"] {
+        left: 0;
+        bottom: calc(174 * var(--u));
+    }
+
+    .lane[data-algo="bfs"] {
+        right: 0;
+        bottom: calc(174 * var(--u));
+    }
+
+    .lane[data-algo="bds"] {
+        left: calc(100 * var(--u));
+        top: calc(173.2 * var(--u));
+    }
+
+    .card-header {
+        row-gap: 0;
     }
 
     h2 {
@@ -750,8 +731,14 @@ button {
     }
 
     .lane .tondo {
-        width: 100%;
-        margin: calc(14 * var(--u)) 0 0;
+        margin: calc(10 * var(--u)) 0 0;
+    }
+
+    /* Under the bottom cup the line kept for "fastest" comes first, so it
+       already spaces the name off the cup */
+    .lane[data-algo="bds"] .tondo {
+        order: -1;
+        margin: 0 0 calc(4 * var(--u));
     }
 
     .footer {
@@ -796,11 +783,13 @@ button {
         animation: wheel 11s ease-in-out infinite alternate;
     }
 
-    /* The figures breathe and shift their weight, rocking a little on their
-       feet, and the clew of thread swings from Theseus' hand */
+    /* THE FIGURES. Each is jointed: every body part is a group named for its
+       joint (m- for the Minotaur, t- for Theseus), and its pivot, the joint
+       itself, is set on the group in the scene's markup. Each part's outline,
+       glaze and incised lines carry the same class, so they move as one.
+       Both figures rock a little on their feet and breathe. */
     .sway {
-        transform-box: fill-box;
-        transform-origin: 50% 100%;
+        transform-origin: 240px 796px;
         animation: sway 5.2s ease-in-out infinite alternate;
     }
 
@@ -809,10 +798,45 @@ button {
         animation-delay: -2.4s;
     }
 
+    /* The Minotaur: lowers his horns and tosses his head, flicks an ear,
+       blinks, swishes his tail, weighs the ball in his raised hand, keeps
+       the other on his hip, and every so often paws the ground */
+    .m-torso { animation: breathe 4.6s ease-in-out infinite alternate; }
+    .m-head { animation: m-head 7s ease-in-out infinite; }
+    .m-ear { animation: m-ear 4.4s ease-in-out infinite; }
+    .m-eye { animation: blink 5.3s linear infinite; }
+    .m-tail { animation: m-tail 3.4s ease-in-out infinite alternate; }
+    .m-tail-tip { animation: m-tail-tip 3.4s ease-in-out -1.2s infinite alternate; }
+    .m-arm-b { animation: m-arm-b 5.6s ease-in-out infinite alternate; }
+    .m-fore-b { animation: m-fore-b 5.6s ease-in-out infinite alternate; }
+    .m-hand-b { animation: m-hand-b 2.8s ease-in-out infinite alternate; }
+    .m-arm-f { animation: m-arm-f 4.2s ease-in-out infinite alternate; }
+    .m-fore-f { animation: m-fore-f 2.1s ease-in-out infinite alternate; }
+    .m-hand-f { animation: m-hand-f 2.1s ease-in-out -0.6s infinite alternate; }
+    .m-thigh { animation: m-thigh 9.5s ease-in-out infinite; }
+    .m-shin { animation: m-shin 9.5s ease-in-out infinite; }
+    .m-hoof { animation: m-hoof 9.5s ease-in-out infinite; }
+
+    /* Theseus: looks up and down, blinks, swings the arm with the clew,
+       whose thread follows the ball and stays on the ground, and now and
+       then raises his sword and turns the blade. His kilt sways. */
+    .t-torso { animation: breathe 5.1s ease-in-out -1.8s infinite alternate; }
+    .t-skirt { animation: t-skirt 3.6s ease-in-out infinite alternate; }
+    .t-head { animation: t-head 7.8s ease-in-out infinite; }
+    .t-eye { animation: blink 6.2s linear -2.5s infinite; }
+    .t-arm-b { animation: t-arm-b 5.9s ease-in-out infinite alternate; }
+    .t-fore-b { animation: t-fore-b 5.9s ease-in-out infinite alternate; }
+    .t-hand-b { animation: t-hand-b 5.9s ease-in-out infinite alternate; }
+    .t-arm-f { animation: t-arm-f 8.6s ease-in-out infinite; }
+    .t-fore-f { animation: t-fore-f 8.6s ease-in-out infinite; }
+    .t-hand-f { animation: t-hand-f 8.6s ease-in-out infinite; }
+
+    /* The thread is pinned where it lies on the ground and leans to keep
+       its top under the ball: the same clock as the arm, and the lean that
+       matches how far the arm carries the ball */
     .clew {
-        transform-box: fill-box;
-        transform-origin: 50% 0;
-        animation: swing 3.3s ease-in-out infinite alternate;
+        transform-origin: 110px 830px;
+        animation: clew 5.9s ease-in-out infinite alternate;
     }
 }
 
@@ -821,9 +845,104 @@ button {
     to { transform: rotate(0.7deg) scale(1, 1.01); }
 }
 
-@keyframes swing {
-    from { transform: skewX(-7deg); }
-    to { transform: skewX(7deg); }
+/* The chest rises and the shoulders lift */
+@keyframes breathe {
+    from { transform: rotate(0.5deg) scale(1, 1); }
+    to { transform: rotate(-1deg) scale(1.012, 1.025); }
+}
+
+@keyframes blink {
+    0%, 94%, 100% { transform: scale(1, 1); }
+    97% { transform: scale(1, 0.1); }
+}
+
+@keyframes m-head {
+    0%, 100% { transform: rotate(0deg); }
+    30%, 48% { transform: rotate(4deg); }
+    72% { transform: rotate(-2.5deg); }
+}
+
+@keyframes m-ear {
+    0%, 82%, 100% { transform: rotate(0deg); }
+    86% { transform: rotate(14deg); }
+    90% { transform: rotate(-6deg); }
+    94% { transform: rotate(9deg); }
+}
+
+@keyframes m-tail { from { transform: rotate(-6deg); } to { transform: rotate(7deg); } }
+@keyframes m-tail-tip { from { transform: rotate(-16deg); } to { transform: rotate(14deg); } }
+
+/* The hand on the hip: the upper arm and forearm turn against each other,
+   so the fist stays near the hip */
+@keyframes m-arm-b { from { transform: rotate(-1.5deg); } to { transform: rotate(2deg); } }
+@keyframes m-fore-b { from { transform: rotate(2deg); } to { transform: rotate(-3deg); } }
+@keyframes m-hand-b { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+
+@keyframes m-arm-f { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes m-fore-f { from { transform: rotate(-7deg); } to { transform: rotate(5deg); } }
+@keyframes m-hand-f { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+
+/* Pawing: the knee comes forward and up, the hoof lifts, strikes, and is
+   drawn back, twice, then the leg stands */
+@keyframes m-thigh {
+    0%, 70%, 96%, 100% { transform: rotate(0deg); }
+    75%, 85% { transform: rotate(-10deg); }
+    80%, 90% { transform: rotate(-2deg); }
+}
+
+@keyframes m-shin {
+    0%, 70%, 96%, 100% { transform: rotate(0deg); }
+    75%, 85% { transform: rotate(24deg); }
+    80%, 90% { transform: rotate(3deg); }
+}
+
+@keyframes m-hoof {
+    0%, 70%, 80%, 90%, 96%, 100% { transform: rotate(0deg); }
+    75%, 85% { transform: rotate(-12deg); }
+}
+
+@keyframes t-skirt { from { transform: rotate(-1.8deg); } to { transform: rotate(1.8deg); } }
+
+@keyframes t-head {
+    0%, 100% { transform: rotate(0deg); }
+    32%, 46% { transform: rotate(-3deg); }
+    70% { transform: rotate(2deg); }
+}
+
+@keyframes t-arm-b { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
+@keyframes t-fore-b { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+@keyframes t-hand-b { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+
+/* Matches the arm above: the ball moves 21.6 units one way and 21.4 the
+   other, and the thread's top is 348 units above its end */
+@keyframes clew { from { transform: skewX(-3.55deg); } to { transform: skewX(3.52deg); } }
+
+/* The sword arm shifts its grip, then lifts the blade, turns it, and
+   lowers it again */
+@keyframes t-arm-f {
+    0%, 100% { transform: rotate(0deg); }
+    22% { transform: rotate(1.5deg); }
+    44% { transform: rotate(-1deg); }
+    62% { transform: rotate(0.5deg); }
+    70%, 78% { transform: rotate(-7deg); }
+    88% { transform: rotate(1deg); }
+}
+
+@keyframes t-fore-f {
+    0%, 62%, 100% { transform: rotate(0deg); }
+    33% { transform: rotate(-2deg); }
+    70% { transform: rotate(-10deg); }
+    78% { transform: rotate(-6deg); }
+    88% { transform: rotate(2deg); }
+}
+
+@keyframes t-hand-f {
+    0%, 62%, 100% { transform: rotate(0deg); }
+    28% { transform: rotate(3deg); }
+    70% { transform: rotate(-4deg); }
+    74% { transform: rotate(8deg); }
+    78% { transform: rotate(-6deg); }
+    88% { transform: rotate(0deg); }
 }
 
 @keyframes turn {
